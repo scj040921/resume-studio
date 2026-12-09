@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         var agenda=ScheduleService.Merge(schedule,applications);var now=DateTimeOffset.Now;
         var panel=Stack(24);panel.MaxWidth=1120;panel.HorizontalAlignment=HorizontalAlignment.Left;var quick=Stack(16);
         var latest=resumes.OrderByDescending(r=>r.UpdatedAt).FirstOrDefault();
-        var intro=Stack(8);intro.Children.Add(Text(latest is null?"从一份简历开始":latest.Title,24,true));
+        var intro=Stack(8);var resumeTitle=Text(latest is null?"从一份简历开始":latest.Title,24,true);resumeTitle.MaxLines=2;resumeTitle.TextTrimming=TextTrimming.CharacterEllipsis;ToolTipService.SetToolTip(resumeTitle,latest?.Title??"从一份简历开始");intro.Children.Add(resumeTitle);
         var resumeHint=Text(latest is null?"选择模板或导入 PDF，建立你的第一份简历。":(latest.Profile.Role is {Length:>0} latestRole?latestRole:"待填写目标岗位"),13);
         resumeHint.Opacity=.75;intro.Children.Add(resumeHint);
         var heroHeader=new Grid {ColumnSpacing=24,RowSpacing=16};heroHeader.ColumnDefinitions.Add(new ColumnDefinition());heroHeader.ColumnDefinitions.Add(new ColumnDefinition());heroHeader.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});heroHeader.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});heroHeader.Children.Add(intro);
@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         foreach(var shortcut in shortcuts.Take(2)){shortcut.HorizontalAlignment=HorizontalAlignment.Stretch;shortcut.HorizontalContentAlignment=HorizontalAlignment.Center;actions.Children.Add(shortcut);}
         int actionColumns=0;
         void ArrangeActions(double available){
-            if(available<1)return;bool wide=available>=800;heroHeader.ColumnDefinitions[0].Width=new GridLength(wide?3:1,GridUnitType.Star);heroHeader.ColumnDefinitions[1].Width=wide?new GridLength(2,GridUnitType.Star):new GridLength(0);Grid.SetColumn(actions,wide?1:0);Grid.SetRow(actions,wide?0:1);actions.HorizontalAlignment=HorizontalAlignment.Stretch;
+            if(available<1)return;bool wide=available>=800;heroHeader.RowSpacing=wide?0:16;heroHeader.ColumnDefinitions[0].Width=new GridLength(wide?3:1,GridUnitType.Star);heroHeader.ColumnDefinitions[1].Width=wide?new GridLength(2,GridUnitType.Star):new GridLength(0);Grid.SetColumn(actions,wide?1:0);Grid.SetRow(actions,wide?0:1);actions.HorizontalAlignment=HorizontalAlignment.Stretch;
             int secondaryColumns=wide?4:2;secondary.RowSpacing=wide?0:8;for(int i=0;i<4;i++){secondary.ColumnDefinitions[i].Width=i<secondaryColumns?new GridLength(1,GridUnitType.Star):new GridLength(0);Grid.SetColumn(shortcuts[i+2],i%secondaryColumns);Grid.SetRow(shortcuts[i+2],i/secondaryColumns);}
             int count=2;if(count==actionColumns)return;actionColumns=count;
             actions.ColumnDefinitions.Clear();actions.RowDefinitions.Clear();for(int i=0;i<count;i++)actions.ColumnDefinitions.Add(new ColumnDefinition());
@@ -78,11 +78,11 @@ public sealed partial class MainWindow
         var followCard=Card(follow,new Thickness(24));followCard.VerticalAlignment=VerticalAlignment.Top;Grid.SetColumn(followCard,1);columns.Children.Add(followCard);
         void ArrangeTasks(double width){bool wide=width>=820;columns.ColumnDefinitions[0].Width=new GridLength(wide?3:1,GridUnitType.Star);columns.ColumnDefinitions[1].Width=wide?new GridLength(2,GridUnitType.Star):new GridLength(0);Grid.SetColumn(followCard,wide?1:0);Grid.SetRow(followCard,wide?0:1);}
         columns.SizeChanged+=(_,e)=>ArrangeTasks(e.NewSize.Width);ArrangeTasks(0);panel.Children.Add(columns);
-        if(resumes.Count>1){var recent=Stack(12);recent.Children.Add(Text("最近修改的简历",18,true));var recentGrid=new Grid {ColumnSpacing=12,RowSpacing=12};
+        if(resumes.Count>0){var recent=Stack(12);recent.Children.Add(Text("最近修改的简历",18,true));var recentTools=Flow(8);recentTools.Children.Add(Button("新建简历",()=>Navigate("templates")));var allResumes=Button($"查看全部简历（{resumes.Count}）",()=>Navigate("resumes"));allResumes.Tag="home-all-resumes";recentTools.Children.Add(allResumes);foreach(var tool in recentTools.Children.OfType<Button>()){tool.Background=PanelMaterial;tool.Foreground=Brush(Ink);tool.BorderBrush=EdgeMaterial;}recent.Children.Add(recentTools);var recentGrid=new Grid {ColumnSpacing=12,RowSpacing=12};
             for(int i=0;i<3;i++){recentGrid.ColumnDefinitions.Add(new ColumnDefinition());recentGrid.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});}
-            foreach(var resume in resumes.OrderByDescending(r=>r.UpdatedAt).Skip(1).Take(3)){var item=Button(resume.Title+"\n"+(resume.Profile.Role is {Length:>0} role?role:"待填写目标岗位")+"\n"+LocalDate(resume.UpdatedAt),()=>OpenRecentResume(resume));item.HorizontalAlignment=HorizontalAlignment.Stretch;item.HorizontalContentAlignment=HorizontalAlignment.Left;item.MinHeight=92;recentGrid.Children.Add(item);}
+            foreach(var resume in resumes.OrderByDescending(r=>r.UpdatedAt).Take(3)){var item=Button(resume.Title+"\n"+(resume.Profile.Role is {Length:>0} role?role:"待填写目标岗位")+"\n"+LocalDate(resume.UpdatedAt),()=>OpenRecentResume(resume));item.HorizontalAlignment=HorizontalAlignment.Stretch;item.HorizontalContentAlignment=HorizontalAlignment.Left;item.MinHeight=92;item.Background=PanelMaterial;item.Foreground=Brush(Ink);item.BorderBrush=EdgeMaterial;recentGrid.Children.Add(item);}
             void ArrangeRecent(double width){int count=width>=900?3:width>=600?2:1;for(int i=0;i<3;i++)recentGrid.ColumnDefinitions[i].Width=i<count?new GridLength(1,GridUnitType.Star):new GridLength(0);for(int i=0;i<recentGrid.Children.Count;i++){Grid.SetColumn((FrameworkElement)recentGrid.Children[i],i%count);Grid.SetRow((FrameworkElement)recentGrid.Children[i],i/count);}}
-            recentGrid.SizeChanged+=(_,e)=>ArrangeRecent(e.NewSize.Width);ArrangeRecent(0);recent.Children.Add(recentGrid);panel.Children.Add(recent);}
+            recentGrid.SizeChanged+=(_,e)=>ArrangeRecent(e.NewSize.Width);ArrangeRecent(0);recent.Children.Add(recentGrid);panel.Children.Insert(2,recent);}
         FillScroll(panel);
     }
     private Task OpenRecentResume(Resume resume){current=resume;dirty=false;return OpenEditor();}

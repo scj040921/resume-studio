@@ -58,7 +58,11 @@ public sealed partial class MainWindow : Window
         shell.AddHandler(UIElement.PointerPressedEvent,new Microsoft.UI.Xaml.Input.PointerEventHandler((_,e)=>RememberRevealOrigin(e.GetCurrentPoint(pageHost).Position)),true);
         Activated+=(_,_)=> { if(haruStyle) NativeWindowGlass.Enable(WinRT.Interop.WindowNative.GetWindowHandle(this),darkStyle); };
         shell.Loaded+=async (_,_)=>await Run(Initialize);
-        editTimer.Tick+=async (_,_)=> { editTimer.Stop(); await Run(SaveCurrent); };
+        editTimer.Tick+=async (_,_)=> {
+            editTimer.Stop();
+            if(dirty&&string.IsNullOrWhiteSpace(current?.Title)) { SaveIndicator("请填写简历名称后保存",true); return; }
+            await Run(SaveCurrent);
+        };
         undoTimer.Tick+=(_,_)=> { undoTimer.Stop(); if(current is not null&&undoCapturePending&&!restoringUndo) { undoBaseline=EditorSnapshot();undoCapturePending=false; } };
         examSaveTimer.Tick+=async (_,_)=> { examSaveTimer.Stop(); await Run(FlushExamDraft); };
         previewTimer.Tick+=async (_,_)=> { previewTimer.Stop(); if(currentPage=="editor") await Run(RenderPreview); };
@@ -176,6 +180,7 @@ public sealed partial class MainWindow : Window
             editTimer.Stop(); previewTimer.Stop(); CancelJobSearch(); if(currentPage=="editor")FinalizeUndoBurst(); if(currentPage=="exams")await FlushExamDraft(); await SaveCurrent();
             if(version!=navigationRevision) return;
             currentPage=page; notice.IsOpen=false;
+            ResetSaveIndicator();
             await DetachPreviewAsync(true);
             if(version!=navigationRevision)return;
             ResetPageBody();
@@ -211,19 +216,76 @@ public sealed partial class MainWindow : Window
     {
         await SaveCurrent(); current=await api.Save("resumes",Blank(t)); dirty=false; await OpenEditor();
     }
+    private string resumeListQuery="";
     private async Task ShowResumes()
     {
         int generation=navigationRevision;
         Heading("我的简历","每个求职方向都可以有一份独立简历，编辑时自动保存。");
-        var panel=Stack(18); var toolbar=Row(); toolbar.Children.Add(Button("＋ 新建简历",()=>Navigate("templates"),true)); toolbar.Children.Add(Button("从 PDF 导入",ImportPdfResume));toolbar.Children.Add(Button("导入备份",ImportResume)); panel.Children.Add(toolbar);
+        var panel=Stack(14); var toolbar=Flow(8); toolbar.Children.Add(Button("＋ 新建简历",()=>Navigate("templates"),true)); toolbar.Children.Add(Button("从 PDF 导入",ImportPdfResume));toolbar.Children.Add(Button("导入备份",ImportResume)); panel.Children.Add(toolbar);
         var list=await api.Get<List<Resume>>("resumes");
         if(!PageIsCurrent("resumes",generation)) return;
-        if(list.Count==0) panel.Children.Add(Card(Text("还没有简历。从模板中心选择一套模板，开始填写你的经历。",16)));
-        foreach(var r in list)
+        if(list.Count==0)
         {
-            var c=Stack(12); c.Children.Add(Text(r.Title,20,true)); c.Children.Add(Text($"{r.Profile.Name}  ·  {r.Profile.Role}  ·  {templates.FirstOrDefault(t=>t.Id==r.TemplateId)?.Name??"模板不可用"}",13)); c.Children.Add(Text("最近保存："+LocalDate(r.UpdatedAt),11));
-            var actions=Row(); actions.Children.Add(Button("继续编辑",async ()=> { current=r; dirty=false; await OpenEditor(); },true)); actions.Children.Add(Button("复制",async ()=> { var clone=JsonSerializer.Deserialize<Resume>(JsonSerializer.Serialize(r,BackendClient.Json),BackendClient.Json)!; clone.Id=Guid.NewGuid().ToString(); clone.Title+=" · 副本"; await api.Save("resumes",clone); await Navigate("resumes"); })); actions.Children.Add(Button("删除",async ()=> { if(await Confirm("删除这份简历？",r.Title+"，删除后无法在应用内恢复。")) { await api.Delete("resumes/"+r.Id); if(current?.Id==r.Id) current=null; await Navigate("resumes"); } })); c.Children.Add(actions); panel.Children.Add(Card(c));
+            resumeListQuery="";
+            panel.Children.Add(Card(Text("还没有简历。从模板中心选择一套模板，开始填写你的经历。",16)));
+            FillScroll(panel);
+            return;
         }
+        var search=new TextBox {PlaceholderText="按简历名称、姓名、岗位或模板搜索",Text=resumeListQuery,MaxLength=200,Tag="resume-list-search"};
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(search,"搜索简历");
+        panel.Children.Add(search);
+        var summary=Text("",12); panel.Children.Add(summary);
+        var cards=Stack(12); panel.Children.Add(cards);
+        var entries=list.Select(resume=>{
+            var templateName=templates.FirstOrDefault(t=>t.Id==resume.TemplateId)?.Name??"模板不可用";
+            var metadata=new[]{resume.Profile.Name,resume.Profile.Role,templateName}.Where(value=>!string.IsNullOrWhiteSpace(value)).ToArray();
+            var card=Stack(9);
+            card.Children.Add(Text(resume.Title,18,true));
+            card.Children.Add(Text(string.Join("  ·  ",metadata),13));
+            card.Children.Add(Text("最近保存："+LocalDate(resume.UpdatedAt),12));
+            var actions=Flow(8);
+            var edit=Button("继续编辑",()=>OpenRecentResume(resume),true);
+            edit.Tag="resume-list-edit";
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(edit,"继续编辑："+resume.Title);
+            actions.Children.Add(edit);
+            actions.Children.Add(Button("复制",async ()=>{
+                var clone=CloneResume(resume);
+                clone.Id=Guid.NewGuid().ToString();
+                clone.Title+=" · 副本";
+                await api.Save("resumes",clone);
+                await Navigate("resumes");
+            }));
+            actions.Children.Add(Button("删除",async ()=>{
+                if(!await Confirm("删除这份简历？",resume.Title+"，删除后无法在应用内恢复。"))return;
+                await api.Delete("resumes/"+resume.Id);
+                if(current?.Id==resume.Id)current=null;
+                await Navigate("resumes");
+            }));
+            card.Children.Add(actions);
+            return (SearchText:string.Join(" ",metadata.Prepend(resume.Title)),Card:Card(card));
+        }).ToList();
+        var empty=Stack(8);
+        empty.Children.Add(Text("没有匹配的简历",16,true));
+        empty.Children.Add(Button("清空搜索",()=>{search.Text="";search.Focus(FocusState.Programmatic);return Task.CompletedTask;}));
+        var emptyCard=Card(empty);
+        cards.Children.Add(emptyCard);
+        foreach(var entry in entries)cards.Children.Add(entry.Card);
+        void ApplyQuery()
+        {
+            resumeListQuery=search.Text;
+            var query=resumeListQuery.Trim();
+            int visible=0;
+            foreach(var entry in entries)
+            {
+                var matches=entry.SearchText.Contains(query,StringComparison.CurrentCultureIgnoreCase);
+                entry.Card.Visibility=matches?Visibility.Visible:Visibility.Collapsed;
+                if(matches)visible++;
+            }
+            summary.Text=query.Length==0?$"共 {entries.Count} 份简历":$"找到 {visible} 份简历，共 {entries.Count} 份";
+            emptyCard.Visibility=visible==0?Visibility.Visible:Visibility.Collapsed;
+        }
+        search.TextChanged+=(_,_)=>ApplyQuery();
+        ApplyQuery();
         FillScroll(panel);
     }
     private TextBox Field(string label,string value,Action<string> setter,bool multiline=false,string placeholder="")
@@ -243,13 +305,17 @@ public sealed partial class MainWindow : Window
             {
                 int savedRevision=revision; string id=current.Id;
                 var snapshot=CloneResume(current);
-                if(string.IsNullOrWhiteSpace(snapshot.Title)) { saveState.Text="请填写简历名称后保存"; throw new InvalidOperationException("简历名称不能为空，当前修改尚未保存。"); }
+                if(string.IsNullOrWhiteSpace(snapshot.Title)) throw new InvalidOperationException("简历名称不能为空，当前修改尚未保存。");
                 SaveIndicator("正在保存…",true);
                 var saved=await api.Save("resumes",snapshot);
                 if(current.Id==id&&revision==savedRevision) { dirty=false; current.UpdatedAt=saved.UpdatedAt; SaveIndicator("已保存  "+DateTime.Now.ToString("HH:mm:ss")); }
             }
         }
-        catch {SaveIndicator("保存未完成，请重试",true);throw;}
+        catch
+        {
+            SaveIndicator(string.IsNullOrWhiteSpace(current?.Title)?"请填写简历名称后保存":"保存未完成，请重试",true);
+            throw;
+        }
         finally { saveLock.Release(); }
     }
     private async Task ExportPdf()

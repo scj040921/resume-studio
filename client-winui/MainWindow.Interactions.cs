@@ -139,4 +139,9 @@ public sealed partial class MainWindow
         saveState.Text=(pending?"◌  ":"✓  ")+label;
         saveState.Foreground=Brush(pending?(darkStyle?"#F0C77A":"#855500"):(darkStyle?"#87C9C0":"#236C65"));
     }
+    private void ResetSaveIndicator()
+    {
+        saveState.Text="本地服务已连接";
+        saveState.Foreground=Brush(darkStyle?"#9FB2E5":"#167D78");
+    }
 }

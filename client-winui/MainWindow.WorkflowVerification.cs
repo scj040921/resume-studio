@@ -71,6 +71,47 @@ public sealed partial class MainWindow
         var homeApplication=await api.Save("applications",new ApplicationRecord {Title="首页投递面试验证",Company="测试公司",Url="https://example.com/jobs/home-agenda",Status="面试中",DueAt=DateTimeOffset.Now.AddHours(2).ToString("O"),EventKind="面试"});
         await Navigate("home");await Task.Delay(200);
         Check(InteractionElement<Button>(body,b=>b.Tag as string=="home-complete:application:"+homeApplication.Id) is not null,"home shows appointments projected directly from applications");
+        var allHomeResumes=InteractionElement<Button>(body,b=>b.Tag as string=="home-all-resumes")!;
+        allHomeResumes.StartBringIntoView();await Task.Delay(300);await SaveNativePreview(Path.Combine(output,"home-resume-management.png"));
+        ((IInvokeProvider)new ButtonAutomationPeer(allHomeResumes).GetPattern(PatternInterface.Invoke)).Invoke();await Task.Delay(180);
+        Check(currentPage=="resumes","home opens the complete resume list directly");
+        var resumeSearch=InteractionElement<TextBox>(body,box=>box.Tag as string=="resume-list-search")!;
+        var resumeToFind=(await api.Get<List<Resume>>("resumes")).First();
+        resumeSearch.Text="不存在的简历标题";
+        await Task.Delay(100);
+        Check(FeatureButton(body,"清空搜索")?.IsLoaded==true&&InteractionElement<TextBlock>(body,b=>b.Text.StartsWith("找到 0 份简历")) is not null,"resume search gives an actionable empty state");
+        resumeSearch.Text=resumeToFind.Title;
+        await Task.Delay(100);
+        await SaveNativePreview(Path.Combine(output,"resume-list-search.png"));
+        var resumeEdit=InteractionElement<Button>(body,b=>b.Tag as string=="resume-list-edit"&&Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(b)=="继续编辑："+resumeToFind.Title)!;
+        ((IInvokeProvider)new ButtonAutomationPeer(resumeEdit).GetPattern(PatternInterface.Invoke)).Invoke();
+        await Task.Delay(250);
+        Check(currentPage=="editor"&&current?.Id==resumeToFind.Id,"filtered list opens the matching resume");
+        var backToResumes=InteractionElement<AppBarButton>(body,b=>b.Label=="我的简历")!;
+        ((IInvokeProvider)new AppBarButtonAutomationPeer(backToResumes).GetPattern(PatternInterface.Invoke)).Invoke();
+        TextBox? restoredSearch=null;
+        for(int i=0;i<30&&restoredSearch is null;i++)
+        {
+            await Task.Delay(75);
+            if(currentPage=="resumes")restoredSearch=InteractionElement<TextBox>(body,box=>box.Tag as string=="resume-list-search");
+        }
+        Check(restoredSearch?.Text==resumeToFind.Title,"resume search survives returning from the editor");
+        await Navigate("home");await Task.Delay(100);
+        var continueHome=FeatureButton(body,"继续编辑简历")!;
+        ((IInvokeProvider)new ButtonAutomationPeer(continueHome).GetPattern(PatternInterface.Invoke)).Invoke();
+        await Task.Delay(250);
+        var backHome=InteractionElement<AppBarButton>(body,b=>b.Label=="返回首页");
+        Check(currentPage=="editor"&&backHome is not null,"editing a resume from home offers a direct return to home");
+        ((IInvokeProvider)new AppBarButtonAutomationPeer(backHome!).GetPattern(PatternInterface.Invoke)).Invoke();
+        Button? returnedHome=null;
+        for(int i=0;i<60&&returnedHome is null;i++)
+        {
+            await Task.Delay(75);
+            if(currentPage=="home")returnedHome=FeatureButton(body,"继续编辑简历");
+        }
+        Check(returnedHome is not null,"editor return action returns to its home entry point");
+        var homeNewResume=FeatureButton(body,"新建简历")!;((IInvokeProvider)new ButtonAutomationPeer(homeNewResume).GetPattern(PatternInterface.Invoke)).Invoke();await Task.Delay(180);
+        Check(currentPage=="templates","home can create another resume when existing resumes are present");await Navigate("home");await Task.Delay(100);
         var homeComplete=InteractionElement<Button>(body,b=>b.Tag as string=="home-complete:schedule:"+homeItem.Id)!;
         ((IInvokeProvider)new ButtonAutomationPeer(homeComplete).GetPattern(PatternInterface.Invoke)).Invoke();
         for(int i=0;i<60;i++){await Task.Delay(100);if(currentPage=="home"&&(await api.Get<List<ScheduleItem>>("schedule")).Single(s=>s.Id==homeItem.Id).Completed&&feedback.ActionButton is Button)break;}

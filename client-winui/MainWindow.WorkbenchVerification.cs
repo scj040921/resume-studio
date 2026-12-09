@@ -20,6 +20,7 @@ public sealed partial class MainWindow
             Check(InteractionElement<CommandBar>(body,bar=>bar.PrimaryCommands.Contains(layoutButton)) is not null,"layout settings reside in the top command bar");
             ToggleLayoutSettings();await Task.Delay(200);
             var layout=editorLayoutPanel!;
+            Check(layoutButton?.Label=="收起排版"&&layout.Children.FirstOrDefault() is ScrollViewer {VerticalScrollBarVisibility:ScrollBarVisibility.Auto},"expanded layout command shows its state and constrains controls to a scrollable region");
             var font=FindCombo(layout,"简历字体")??throw new Exception("Top layout font selector missing");
             preferences.LivePreview=false;font.IsDropDownOpen=true;await Task.Delay(200);
             var fontItem=font.ContainerFromIndex(2) as ComboBoxItem??throw new Exception("Native font dropdown item missing");
@@ -42,6 +43,17 @@ public sealed partial class MainWindow
             await SaveCurrent();await PrintPdf(Path.Combine(output,"simsun-font.pdf"));preferences.LivePreview=true;
             Check(current.FontFamily=="SimSun"&&(await preview.CoreWebView2.ExecuteScriptAsync("getComputedStyle(document.querySelector('article')).fontFamily")).Contains("SimSun"),"top layout font selection changes the live preview and saved resume");
             font.SelectedIndex=0;ToggleLayoutSettings();await Task.Delay(120);await PrintPdf(Path.Combine(output,"misans-blank.pdf"));
+            Check(layoutButton?.Label=="排版设置","collapsed layout restores the command label");
+            var titleField=FindTextField(body,"简历名称")!;
+            var savedName=titleField.Text;
+            titleField.Text="";
+            await Task.Delay(editTimer.Interval+TimeSpan.FromMilliseconds(100));
+            Check(dirty&&saveState.Text.Contains("请填写简历名称")&&!notice.IsOpen,"empty name shows an inline autosave status while retaining the draft");
+            await SaveNativePreview(Path.Combine(output,"resume-save-validation.png"));
+            titleField.Text=savedName;
+            await Task.Delay(120);
+            await SaveEditorExplicitly();
+            Check(!dirty&&saveState.Text.Contains("已保存到本机"),"saving a corrected title clears the pending status");
             FindTextField(body,"姓名")!.Text="真实姓名标记";editorParts.SelectedIndex=1;await Task.Delay(120);
             var edited=current.Sections[1];FindTextField(body,"内容")!.Text="- 真实模块标记：只替换这一模块。";await SaveCurrent();await WaitForPreview();
             Check(await preview.CoreWebView2.ExecuteScriptAsync("document.querySelector('section[data-resume-index=\"1\"]').textContent.includes('真实模块标记') && !document.querySelector('section[data-resume-index=\"1\"]').textContent.includes('填写') && document.querySelector('article').textContent.includes('示例大学')")=="true","typed content replaces its entire module while untouched modules keep their examples");

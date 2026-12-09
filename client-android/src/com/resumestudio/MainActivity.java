@@ -107,7 +107,19 @@ public final class MainActivity extends Activity {
             case "exportDraft":exportDocument("未保存草稿.json","application/json",Json.write(request.get("doc")).getBytes(StandardCharsets.UTF_8));return true;
             case "importBackup":runOnUiThread(()->pick(45,"application/json"));return true;
             case "exportBackup":exportDocument("拾简备份.json","application/json",Json.str(Json.object(BackupCatalog.call(api.root,api.store,MobileCompat.map("operation","json","name",Json.str(request,"name")))),"json").getBytes(StandardCharsets.UTF_8));return true;
-            case "exportDocx":exportDocument("简历.docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document",ResumeDocx.create(Json.object(api.call("get",MobileCompat.map("kind","resumes","id",Json.str(request,"id"))))));return true;
+            case "exportDocx":{
+                String applicationId=Json.str(request,"applicationId");
+                Map<String,Object> resume;
+                if(applicationId.isEmpty()){
+                    resume=Json.object(api.call("get",MobileCompat.map("kind","resumes","id",Json.str(request,"id"))));
+                }else{
+                    var application=Json.object(api.call("get",MobileCompat.map("kind","applications","id",applicationId)));
+                    if(!(application.get("resumeSnapshot") instanceof Map))throw new IOException("这条投递记录没有简历快照");
+                    resume=Json.object(application.get("resumeSnapshot"));
+                }
+                exportDocument("简历.docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document",ResumeDocx.create(resume));
+                return true;
+            }
             case "exportCalendar":exportDocument("求职日程.ics","text/calendar",CalendarText.create(api.store).getBytes(StandardCharsets.UTF_8));return true;
             case "systemBars":{boolean dark=Boolean.TRUE.equals(request.get("dark"));runOnUiThread(()->applySystemBarAppearance(dark));return true;}
             case "checkAndroidUpdate":return checkAndroidUpdate();
@@ -193,7 +205,22 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==91){MobileReminders.reconcile(this);event("updateStatus",MobileReminders.permitted(this)?"系统日程通知已启用":"未获得通知权限，可在系统应用设置开启");}}
     private void pick(int code,String mime){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime);startActivityForResult(i,code);}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
-        super.onActivityResult(requestCode,resultCode,data);if(requestCode==44){byte[] bytes=pendingExport;pendingExport=null;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&bytes!=null){Uri target=data.getData();worker.execute(()->{try(OutputStream output=getContentResolver().openOutputStream(target)){if(output==null)throw new IOException("无法写入文件");output.write(bytes);event("updateStatus","文件已导出");}catch(Exception ex){event("error","导出失败："+ex.getMessage());}});}return;}if(resultCode!=RESULT_OK||data==null||data.getData()==null){if(requestCode==46)resumeImportBusy=false;return;}Uri uri=data.getData();
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==44){
+            byte[] bytes=pendingExport;pendingExport=null;
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&bytes!=null){
+                Uri target=data.getData();
+                worker.execute(()->{
+                    try(OutputStream output=getContentResolver().openOutputStream(target)){
+                        if(output==null)throw new IOException("无法写入文件");
+                        output.write(bytes);
+                    }catch(Exception ex){event("error","导出失败："+ex.getMessage());return;}
+                    event("exportComplete","文件已导出");
+                });
+            }
+            return;
+        }
+        if(resultCode!=RESULT_OK||data==null||data.getData()==null){if(requestCode==46)resumeImportBusy=false;return;}Uri uri=data.getData();
         worker.execute(()->{try(InputStream in=getContentResolver().openInputStream(uri)){
             if(requestCode==45){String name=BackupCatalog.importBytes(api.root,MobileCompat.readNBytes(in,SyncStore.MAX_BYTES+8193));event("backupImported",name);return;}
             byte[] bytes=MobileCompat.readNBytes(in,20*1024*1024+1);if(bytes.length>20*1024*1024)throw new IOException("文件不能超过 20 MiB");

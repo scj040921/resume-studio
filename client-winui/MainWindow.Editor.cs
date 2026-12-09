@@ -11,6 +11,7 @@ public sealed partial class MainWindow
 {
     private int selectedEditorPart;
     private string editorResumeId="";
+    private string editorReturnPage="resumes";
     private ListView? editorParts;
     private ObservableCollection<ResumeSection> editorModules=[];
     private bool draggingEditorModule,updatingDirectory;
@@ -23,11 +24,15 @@ public sealed partial class MainWindow
     private TextBlock? editorProgressText,editorContentCount;
     private ProgressBar? editorProgress;
 
-    private AppBarButton EditorAction(string label,Symbol icon,Func<Task> action)
+    private AppBarButton EditorAction(string label,Symbol icon,Func<Task> action,string? busyLabel=null)
     {
         var button=new AppBarButton { Label=label,Icon=new SymbolIcon(icon) };
         ButtonMotion(button);ToolTipService.SetToolTip(button,label=="保存"?"保存 · Ctrl+S":label=="撤销"?"撤销 · Ctrl+Z":label=="重做"?"重做 · Ctrl+Y":label);
-        button.Click+=async (_,_)=>await Run(()=>ExecuteButton(button,action)); return button;
+        button.Click+=async (_,_)=>await Run(()=>ExecuteButton(button,async ()=> {
+            if(busyLabel is not null)button.Label=busyLabel;
+            try { await action(); }
+            finally { if(busyLabel is not null)button.Label=label; }
+        })); return button;
     }
     private async Task OpenEditor()
     {
@@ -41,6 +46,7 @@ public sealed partial class MainWindow
             // Some entry points open the editor directly rather than through Navigate.
             if(currentPage=="exams")await FlushExamDraft();
             if(generation!=navigationRevision||current is null)return;
+            if(currentPage!="editor")editorReturnPage=currentPage=="home"?"home":"resumes";
             await OpenEditorCore(generation);
         }
         finally { pageTransitionLock.Release(); }
@@ -53,15 +59,16 @@ public sealed partial class MainWindow
         if(editorResumeId!=current.Id) { selectedEditorPart=0; editorResumeId=current.Id; }
         currentPage="editor";await DetachPreviewAsync();if(!PageIsCurrent("editor",generation))return;ResetPageBody();
         Heading("简历工作台","模块目录 · A4 实时预览 · 内容编辑；自动保存到本机。"); UpdateNavigation("editor");
+        SaveIndicator(dirty?"有未保存的修改…":"已保存到本机",dirty);
         body.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });body.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto}); body.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(480) }); body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(16) }); body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(1,GridUnitType.Star) });
         var toolbar=new CommandBar { DefaultLabelPosition=CommandBarDefaultLabelPosition.Right,IsOpen=false,Margin=new Thickness(0,0,0,12),Background=PanelMaterial };
-        toolbar.PrimaryCommands.Add(EditorAction("我的简历",Symbol.Back,()=>Navigate("resumes")));
-        toolbar.PrimaryCommands.Add(EditorAction("保存",Symbol.Save,async ()=> {await SaveCurrent();Feedback("简历已保存","修改已写入本机。");}));
-        toolbar.PrimaryCommands.Add(EditorAction("导出 PDF",Symbol.Download,ExportPdf));
-        toolbar.SecondaryCommands.Add(EditorAction("导出可编辑 Word",Symbol.Document,ExportWord));
+        toolbar.PrimaryCommands.Add(EditorAction(editorReturnPage=="home"?"返回首页":"我的简历",Symbol.Back,()=>Navigate(editorReturnPage)));
+        toolbar.PrimaryCommands.Add(EditorAction("保存",Symbol.Save,SaveEditorExplicitly));
+        toolbar.PrimaryCommands.Add(EditorAction("导出 PDF",Symbol.Download,ExportPdf,"准备 PDF…"));
+        toolbar.SecondaryCommands.Add(EditorAction("导出可编辑 Word",Symbol.Document,ExportWord,"准备 Word…"));
         layoutButton=EditorAction("排版设置",Symbol.Font,()=> {ToggleLayoutSettings();return Task.CompletedTask;});
-        ToolTipService.SetToolTip(layoutButton,"展开模板、字体、颜色、字号与行距设置");toolbar.PrimaryCommands.Add(layoutButton);
+        toolbar.PrimaryCommands.Add(layoutButton);
         toolbar.PrimaryCommands.Add(EditorAction("刷新预览",Symbol.Refresh,RenderPreview));
         toolbar.PrimaryCommands.Add(EditorAction("撤销",Symbol.Undo,()=>UndoEditor(false)));
         toolbar.PrimaryCommands.Add(EditorAction("重做",Symbol.Redo,()=>UndoEditor(true)));
@@ -78,10 +85,24 @@ public sealed partial class MainWindow
         toolbar.SecondaryCommands.Add(EditorAction("检查 PDF 分页",Symbol.Document,()=>CheckPdf(false)));
         AddUndoKeys(body);
         var saveKey=new KeyboardAccelerator { Key=VirtualKey.S,Modifiers=VirtualKeyModifiers.Control };
-        saveKey.Invoked+=async (_,e)=> { e.Handled=true; await Run(SaveCurrent); }; toolbar.KeyboardAccelerators.Add(saveKey);
+        saveKey.Invoked+=async (_,e)=> { e.Handled=true; await Run(SaveEditorExplicitly); }; toolbar.KeyboardAccelerators.Add(saveKey);
         Grid.SetColumnSpan(toolbar,3); body.Children.Add(toolbar);
         editorLayoutPanel=new Grid {Visibility=layoutExpanded?Visibility.Visible:Visibility.Collapsed,Margin=new Thickness(0,0,0,12)};
-        editorLayoutPanel.Children.Add(Card(LayoutSettings(current),new Thickness(14)));Grid.SetRow(editorLayoutPanel,1);Grid.SetColumnSpan(editorLayoutPanel,3);body.Children.Add(editorLayoutPanel);
+        var layoutScroll=new ScrollViewer {HorizontalScrollMode=ScrollMode.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        layoutScroll.Content=Card(LayoutSettings(current),new Thickness(14));
+        var layoutPanel=editorLayoutPanel;
+        layoutScroll.MaxHeight=Math.Clamp(body.ActualHeight*.42,144,400);
+        layoutPanel.SizeChanged+=(_,_)=>layoutScroll.MaxHeight=Math.Clamp(body.ActualHeight*.42,144,400);
+        layoutPanel.Children.Add(layoutScroll);
+        Grid.SetRow(layoutPanel,1);Grid.SetColumnSpan(layoutPanel,3);body.Children.Add(layoutPanel);
+        var closeLayoutKey=new KeyboardAccelerator {Key=VirtualKey.Escape};
+        closeLayoutKey.Invoked+=(_,e)=> {
+            if(!layoutExpanded)return;
+            e.Handled=true;ToggleLayoutSettings();layoutButton?.Focus(FocusState.Keyboard);
+        };
+        layoutPanel.KeyboardAccelerators.Add(closeLayoutKey);
+        closeLayoutKey.ScopeOwner=layoutPanel;
+        RefreshLayoutCommand();
 
         editorWorkspace=new Grid();var workspace=editorWorkspace;
         workspace.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});workspace.RowDefinitions.Add(new RowDefinition {Height=new GridLength(1,GridUnitType.Star)});
@@ -139,6 +160,13 @@ public sealed partial class MainWindow
         try {if(PageIsCurrent("editor",generation))await InitializeWeb(editorWeb);}
         finally {renderLock.Release();}
         if(!PageIsCurrent("editor",generation))return;await RenderPreview();if(PageIsCurrent("editor",generation))await UpdateCapacity(editorWeb);
+    }
+    private async Task SaveEditorExplicitly()
+    {
+        await SaveCurrent();
+        if(currentPage!="editor")return;
+        SaveIndicator("已保存到本机");
+        Feedback("简历已保存");
     }
     private void ShowEditorPart()
     {
@@ -254,7 +282,7 @@ public sealed partial class MainWindow
         var horizontal=new Slider {Header="左右页边距（mm）",Minimum=8,Maximum=25,StepFrequency=1,Value=resume.PageMarginHorizontal};horizontal.ValueChanged+=(_,_)=>{if(Active()){resume.PageMarginHorizontal=horizontal.Value;UpdateLayout();}};Add(horizontal,2,1);
         var gap=new Slider {Header="模块间距（mm）",Minimum=0,Maximum=12,StepFrequency=.5,Value=resume.SectionSpacing};gap.ValueChanged+=(_,_)=>{if(Active()){resume.SectionSpacing=gap.Value;UpdateLayout();}};Add(gap,2,2);
         var alignment=new ComboBox {Header="页眉对齐",ItemsSource=new[] {"跟随模板","左对齐","居中"},SelectedIndex=resume.HeaderAlignment=="left"?1:resume.HeaderAlignment=="center"?2:0,HorizontalAlignment=HorizontalAlignment.Stretch};alignment.SelectionChanged+=(_,_)=>{if(Active()){resume.HeaderAlignment=alignment.SelectedIndex==1?"left":alignment.SelectedIndex==2?"center":"template";UpdateLayout();}};Add(alignment,3,0);
-        Add(Button("恢复默认排版",()=>{if(Active()){resume.PageMarginVertical=14;resume.PageMarginHorizontal=16;resume.SectionSpacing=4.8;resume.HeaderAlignment="template";Changed();editorLayoutPanel!.Children.Clear();editorLayoutPanel.Children.Add(Card(LayoutSettings(resume),new Thickness(14)));previewTimer.Stop();previewTimer.Start();}return Task.CompletedTask;}),3,1);
+        Add(Button("恢复默认排版",()=>{if(Active()){resume.PageMarginVertical=14;resume.PageMarginHorizontal=16;resume.SectionSpacing=4.8;resume.HeaderAlignment="template";Changed();if(editorLayoutPanel?.Children.FirstOrDefault() is ScrollViewer scroll)scroll.Content=Card(LayoutSettings(resume),new Thickness(14));previewTimer.Stop();previewTimer.Start();}return Task.CompletedTask;}),3,1);
         Add(Text("预览保持 A4 纸张比例；窗口变窄时可切换编辑和预览。",11),3,2);
         return fields;
     }
@@ -262,5 +290,12 @@ public sealed partial class MainWindow
     {
         layoutExpanded=!layoutExpanded;
         if(editorLayoutPanel is not null)editorLayoutPanel.Visibility=layoutExpanded?Visibility.Visible:Visibility.Collapsed;
+        RefreshLayoutCommand();
+    }
+    private void RefreshLayoutCommand()
+    {
+        if(layoutButton is null)return;
+        layoutButton.Label=layoutExpanded?"收起排版":"排版设置";
+        ToolTipService.SetToolTip(layoutButton,layoutExpanded?"收起排版设置":"展开模板、字体、颜色、字号与行距设置");
     }
 }
