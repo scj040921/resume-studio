@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         bool over=false;
         button.PointerEntered+=(_,_)=> {over=true;if(button.IsEnabled)ScaleTo(button,1);};
         button.PointerExited+=(_,_)=> {over=false;ScaleTo(button,1);};
-        button.PointerPressed+=(_,_)=> {if(button.IsEnabled)ScaleTo(button,.99f,true);};
+        button.PointerPressed+=(_,_)=> {if(button.IsEnabled)ScaleTo(button,.965f,true);};
         button.PointerReleased+=(_,_)=>ScaleTo(button,1);
         button.PointerCanceled+=(_,_)=>ScaleTo(button,1);
         button.PointerCaptureLost+=(_,_)=>ScaleTo(button,1);
@@ -63,7 +63,7 @@ public sealed partial class MainWindow
     }
     private static Border InteractiveCard(UIElement child,Thickness padding)
     {
-        var card=new Border {Child=child,Padding=padding,Background=PanelMaterial,BorderBrush=EdgeMaterial,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(20)};
+        var card=new Border {Child=child,Padding=padding,Background=PanelMaterial,BorderBrush=EdgeMaterial,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(26)};
         // A reading panel is not an action: keep geometry and borders stable on hover.
         return card;
     }

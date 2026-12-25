@@ -16,6 +16,7 @@ public static class NavigationCatalog
         new("discovery", "发现职位", "\uE721", false,
             new("jobs", "主页面", "\uE80F"),
             new("sources", "公司来源管理", "\uE774")),
+        new("flow", "求职助手", "\uE9D2"),
         new("favorites", "职位收藏", "\uE734"),
         new("applications", "投递记录", "\uE73E"),
         new("schedule", "求职日程", "\uE787"),

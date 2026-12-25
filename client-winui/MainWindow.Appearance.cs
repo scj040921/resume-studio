@@ -54,6 +54,21 @@ public sealed partial class MainWindow
         editorWorkspace=null;editorViewBar=null;editorDirectory=null;editorPreviewFrame=null;editorView=null;compactModulePicker=null;
         draggingEditorModule=false; updatingDirectory=false;
     }
+    private static void ApplyMiuixControls(ResourceDictionary resources)
+    {
+        foreach(var type in new[] {typeof(PasswordBox),typeof(CalendarDatePicker),
+            typeof(TimePicker),typeof(NumberBox),typeof(Microsoft.UI.Xaml.Controls.Primitives.ToggleButton)})
+        {
+            bool button=typeof(Microsoft.UI.Xaml.Controls.Primitives.ButtonBase).IsAssignableFrom(type);
+            var style=new Style(type);
+            style.Setters.Add(new Setter(Control.CornerRadiusProperty,new CornerRadius(button?23:16)));
+            style.Setters.Add(new Setter(Control.MinHeightProperty,42d));
+            style.Setters.Add(new Setter(Control.FontFamilyProperty,ResumeTypography.InterfaceFont));
+            style.Setters.Add(new Setter(Control.BackgroundProperty,Brush(darkStyle?"#20FFFFFF":"#0F000000")));
+            style.Setters.Add(new Setter(Control.BorderThicknessProperty,new Thickness(0)));
+            resources.Add(type,style);
+        }
+    }
     private void BuildShell()
     {
         haruStyle=preferences.InterfaceStyle=="haru";
@@ -66,14 +81,7 @@ public sealed partial class MainWindow
         modernNavigationItems.Clear(); classicChildMenus.Clear(); classicLabels.Clear(); classicUnderlines.Clear(); classicChevrons.Clear();
         classicSidebar=null; classicBrandName=null; classicBrandSubtitle=null; classicFooter=null;
         contentHost!.Resources.Clear();
-        if(haruStyle)
-        {
-            foreach(var type in new[] {typeof(TextBox),typeof(ComboBox)})
-            {
-                var style=new Style(type); style.Setters.Add(new Setter(Control.CornerRadiusProperty,new CornerRadius(13))); style.Setters.Add(new Setter(Control.MinHeightProperty,42d)); style.Setters.Add(new Setter(Control.FontFamilyProperty,ResumeTypography.InterfaceFont)); contentHost.Resources.Add(type,style);
-            }
-            var buttonStyle=new Style(typeof(Button)); buttonStyle.Setters.Add(new Setter(Control.CornerRadiusProperty,new CornerRadius(14))); buttonStyle.Setters.Add(new Setter(Control.MinHeightProperty,42d)); buttonStyle.Setters.Add(new Setter(Control.FontFamilyProperty,ResumeTypography.InterfaceFont)); contentHost.Resources.Add(typeof(Button),buttonStyle);
-        }
+        ApplyMiuixControls(contentHost.Resources);
         ConfigureWindowMaterial();
         contentHost!.Margin=haruStyle?new Thickness(22,18,22,18):new Thickness(30,26,30,22);
         pageTitle.Foreground=Brush(Ink); pageSubtitle.Foreground=Brush(darkStyle?"#BAC1BC":"#626C66"); saveState.Foreground=Brush(darkStyle?"#9FB2E5":"#167D78");
@@ -119,7 +127,8 @@ public sealed partial class MainWindow
         foreach(var button in navigation)
         {
             string key=(string)button.Tag;
-            button.Background=Brush(key==selected?(darkStyle?"#39433C":"#DCE4DB"):(darkStyle?"#202422":"#EDF1EC"));
+            button.Background=Brush(key==selected?(darkStyle?"#283B5B":"#DCEAFF"):(darkStyle?"#202422":"#EDF1EC"));
+            if(classicLabels.TryGetValue(key,out var label))label.Foreground=Brush(key==selected?(darkStyle?"#A8CBFF":"#1459BC"):Ink);
             if(classicUnderlines.TryGetValue(key,out var underline))SetSelectionUnderline(underline,key==selected);
         }
         UpdateClassicNavigationGroups();

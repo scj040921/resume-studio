@@ -36,7 +36,7 @@ jobs:
             $previous=$Matches[1]
             git cat-file -e "$previous^{commit}" 2>$null
             if($LASTEXITCODE -eq 0){
-              $changes=@(git diff --name-only $previous $sha -- client-winui backend ThirdParty installer scripts .github/workflows/nightly.yml .github/workflows/stable.yml .github/release-notes ':(exclude)scripts/*android*')
+              $changes=@(git diff --name-only $previous $sha -- client-winui client-android/ui-vendor.js client-android/page-controls.js client-android/workspace.js client-android/workspace.css client-android/matching.mjs client-android/package.json client-android/package-lock.json backend ThirdParty installer scripts .github/workflows/nightly.yml .github/workflows/stable.yml .github/release-notes ':(exclude)scripts/*android*')
               if(!$changes.Count){Add-Content $env:GITHUB_OUTPUT 'changed=false';Add-Content $env:GITHUB_OUTPUT "existing_tag=$($last[0].tag_name)";exit 0}
             }
           }
@@ -117,6 +117,9 @@ jobs:
         run: |
           $sha='${{ steps.source.outputs.sha }}'
           $notes="Nightly 每日测试版，可能包含尚未稳定的改动。`n`n源码提交：$sha`n`n<!-- source-commit: $sha -->"
+          [xml]$project=Get-Content client-winui/ResumeStudio.csproj
+          $changes=Get-Content ".github/release-notes/v$($project.Project.PropertyGroup.Version).md" -Raw
+          $notes+=[Environment]::NewLine+[Environment]::NewLine+$changes
           $notes | Set-Content release/nightly-notes.md -Encoding utf8
           gh release create '${{ steps.source.outputs.tag }}' 'release/ResumeStudio-v${{ steps.source.outputs.label }}-windows-x64.zip' 'release/ResumeStudio-v${{ steps.source.outputs.label }}-Setup-x64.exe' release/release-info.json release/release-info.sig release/release-changelog.json release/microsoft-openjdk-jdk21u-6f26c6b2.tar.gz release/SHA256SUMS.txt --repo "$env:GITHUB_REPOSITORY" --target $sha --title '拾简 Nightly ${{ steps.source.outputs.tag }}' --prerelease --latest=false --notes-file release/nightly-notes.md
           if($LASTEXITCODE -ne 0){throw 'Nightly publication failed'}

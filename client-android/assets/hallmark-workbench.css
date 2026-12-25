@@ -25,17 +25,17 @@ html,body { overflow-x: clip; }
 #content[data-route="home"] .overview-heading p { font-size:var(--hm-body); color:var(--hm-muted); }
 #content[data-route="home"] .resume-stack { border-top:0; margin-top:16px; }
 #content[data-route="home"] .home-quick-actions { margin:0 0 28px; }
-#content[data-route="home"] .home-quick-actions fluent-button { border-color:var(--hm-clear); background:var(--hm-clear); }
+#content[data-route="home"] .home-quick-actions miuix-button { border-color:var(--hm-clear); background:var(--hm-clear); }
 #content[data-route="home"] .home-grid { gap:0 24px; }
 #content[data-route="home"] .home-grid .stat-card { border:0; border-radius:12px; padding:16px 0; background:var(--hm-clear); box-shadow:none; }
 #content[data-route="home"] .stat-label { font-size:var(--hm-caption); color:var(--hm-muted); }
 #content[data-route="home"] .stat { font-variant-numeric:tabular-nums; }
 #content[data-route="home"] .overview-list { margin-top:28px; padding:0; border:0; background:var(--hm-clear); box-shadow:none; }
 #content[data-route="home"] .overview-row { border:0; border-bottom:1px solid var(--hm-rule); border-radius:12px; padding:16px 0; margin:0; background:var(--hm-clear); box-shadow:none; }
-#content[data-route="home"] :is(button,fluent-button,summary):focus-visible { outline:2px solid var(--hm-focus); outline-offset:3px; }
+#content[data-route="home"] :is(button,miuix-button,summary):focus-visible { outline:2px solid var(--hm-focus); outline-offset:3px; }
 .favorite-order-label { display:block; margin-top:16px; font-size:var(--hm-caption); color:var(--hm-muted); }
 #favorite-order:focus-visible { outline:2px solid var(--hm-focus); outline-offset:3px; }
-#content[data-route="home"] :is(button,fluent-button):active { opacity:var(--hm-pressed-opacity); }
+#content[data-route="home"] :is(button,miuix-button):active { opacity:var(--hm-pressed-opacity); }
 @media(min-width:390px) {
   #content[data-route="home"] .home-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
@@ -76,3 +76,64 @@ body.dark:not(.classic) nav .nav-indicator {
   border-color:rgba(218,255,242,.18);
   box-shadow:inset 0 1px rgba(255,255,255,.1),0 3px 12px rgba(0,0,0,.3);
 }
+/* Miuix controls over the existing translucent surfaces */
+body miuix-button{padding:0!important;min-width:0;justify-content:center;border-radius:26px;font-weight:600;cursor:pointer}
+.flow-entry{margin:12px 0}
+.flow-entry miuix-button{width:100%;--m-color-secondary-variant:#3482ff18;--m-color-on-secondary-variant:var(--ink)}
+body :is(input,textarea,select):not([class^="m-"]){border-radius:16px}
+body .modal{border-radius:28px}
+body .card{border-radius:24px}
+body .flow button{box-shadow:none;min-height:40px}
+body .flow .m-tab-row__item{padding:0;background:none}
+body .flow .m-button--primary{background:var(--m-color-primary);color:var(--m-color-on-primary)}
+body .flow .m-input__field{border:0;box-shadow:none;margin:0}
+#content miuix-button,body #overlay miuix-button{border-radius:28px!important;min-height:48px;background:transparent;border:none}
+#content .flow .m-button--primary{background:var(--m-color-primary)!important}
+#content .flow .m-tab-row__item{background:transparent!important}
+#content .flow .m-input__field{background:transparent!important;border:0!important}
+miuix-field{display:block;margin:6px 0 14px;min-width:0}
+miuix-field[data-kind="switch"]{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+miuix-field[data-kind="choice"]{border-radius:16px;background:var(--m-color-secondary-variant);overflow:hidden}
+#content miuix-field .m-input__field{margin:0;background:transparent;border:none;box-shadow:none;min-height:0;line-height:1.55;color:var(--ink);font-size:16px}
+#content miuix-field textarea.m-input__field{min-height:124px;resize:vertical}
+#content miuix-field textarea.section-content{min-height:245px}
+#content miuix-field .m-input{background:var(--m-color-secondary-variant);border-radius:16px}
+#content miuix-field .m-input:focus-within{outline:2px solid var(--m-color-primary);outline-offset:1px}
+#content miuix-field button.m-switch{padding:0;min-width:0;min-height:0;flex-shrink:0}
+#nav .m-navigation-bar__row,.studio-nav-icon{display:contents}
+#nav .m-navigation-bar__icon{height:auto;width:auto;margin:0}
+#nav .m-navigation-bar__label{margin:0}
+#nav .m-navigation-bar__item{opacity:1;height:auto}
+#content label[hidden],#content select[hidden]{display:none!important}
+.toolbar>miuix-field{grid-column:1/-1;flex:1 0 100%;margin:0}
+#content miuix-field .m-input__field:focus,#content .flow .m-input__field:focus{outline:none!important}
+#content .flow .m-input:focus-within{outline:2px solid var(--m-color-primary);outline-offset:1px}
+/* Miuix fields, compact selections, dialogs and action cards. */
+.studio-control{min-width:0;margin:6px 0 12px}
+.studio-select,.studio-toggle{background:var(--m-color-secondary-variant);border-radius:17px;color:var(--ink)}
+.studio-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;line-height:1.5}
+.studio-toggle>span{flex:1;overflow-wrap:anywhere}
+.studio-toggle>[role]{flex:none}
+.studio-input .m-input{border-radius:16px;background:var(--m-color-secondary-variant)}
+.studio-input .m-input:focus-within{outline:2px solid var(--m-color-primary);outline-offset:1px}
+body .studio-input .m-input__field{background:transparent!important;color:var(--ink);font:inherit;font-size:16px;min-height:0;line-height:1.5;outline:none!important;box-shadow:none!important;margin:0;border:0}
+body .studio-input textarea.m-input__field{min-height:116px;resize:vertical}
+body .studio-input textarea[rows="1"].m-input__field{min-height:52px}
+body .studio-input input[type="color"].m-input__field{height:52px}
+.toolbar>.studio-input{grid-column:1/-1;flex:1 0 100%;margin:0}
+#overlay .studio-control[hidden],#overlay :is(label,input,select)[hidden]{display:none!important}
+#overlay.m-dialog__backdrop{z-index:90;backdrop-filter:blur(12px);background:#0a11294a;padding:16px 14px calc(16px + var(--inset-bottom,0px))}
+#overlay .m-dialog__content.modal{width:min(100%,580px);padding:22px;border-radius:30px;max-height:86vh;overflow:auto;color:var(--ink);background:var(--card);backdrop-filter:blur(28px) saturate(140%)}
+#overlay .m-dialog__content>div{overflow:visible}
+#overlay #modal-buttons{margin-top:16px}
+#content .m-button:is(.stat-card,.resume-option,.overview-row){white-space:normal;font-family:inherit;line-height:1.45;text-align:left}
+#content .m-button:is(.stat-card,.resume-option,.overview-row):after{display:none}
+#content .m-button.stat-card{align-items:start}
+#content .m-button.overview-row{justify-content:space-between}
+#content .m-button.resume-option{justify-content:start}
+#content .m-button.resume-option span{min-width:0;overflow-wrap:anywhere}
+#content button.m-button.list-primary,#content[data-route="more"] button.m-button.clickable{display:block;width:100%;height:auto;line-height:1.5;white-space:normal;text-align:left;font:inherit;color:var(--ink);overflow-wrap:anywhere}
+#content button.m-button.list-primary{background:none;padding:0;box-shadow:none;border:none;margin:0}
+#content[data-route="more"] button.m-button.clickable{background:var(--card);border:1px solid var(--line);padding:18px}
+#content button.m-button.list-primary h2,#content[data-route="more"] button.m-button.clickable h2{margin:0 0 6px}
+#content button.m-button.list-primary p,#content[data-route="more"] button.m-button.clickable p{margin:0}

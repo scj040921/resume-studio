@@ -55,6 +55,9 @@ public sealed partial class MainWindow
         foreach(string key in new[] {"NavigationViewContentBackground","NavigationViewExpandedPaneBackground","NavigationViewTopPaneBackground"})
             nav.Resources[key]=new SolidColorBrush(Colors.Transparent);
         nav.Resources["NavigationViewDefaultPaneBackground"]=navigationMaterial;
+        nav.Resources["NavigationViewItemBackgroundSelected"]=Brush(darkStyle?"#403482FF":"#203482FF");
+        nav.Resources["NavigationViewItemForegroundSelected"]=Brush(darkStyle?"#ACCEFF":"#1459BC");
+        nav.Resources["NavigationViewSelectionIndicatorForeground"]=Brush("#3482FF");
         nav.Resources["NavigationViewContentGridBorderBrush"]=edgeMaterial;
         nav.Loaded+=(_,_)=>ApplyGlassHosts(nav);
         nav.PaneOpened+=(_,_)=>ApplyGlassHosts(nav);

@@ -89,6 +89,8 @@ jobs:
           RESUMESTUDIO_ANDROID_KEYSTORE_B64: ${{ secrets.RESUMESTUDIO_ANDROID_KEYSTORE_B64 }}
           RESUMESTUDIO_ANDROID_STORE_PASS: ${{ secrets.RESUMESTUDIO_ANDROID_STORE_PASS }}
         run: |
+          node tests/android/JobFlow.Tests.mjs
+          node tests/android/SyncDialog.Tests.js
           ./scripts/test-android-nightly-version-code.ps1
           ./scripts/test-android-download-retry.ps1
           ./scripts/test-android-release.ps1

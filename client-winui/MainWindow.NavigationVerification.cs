@@ -26,7 +26,7 @@ public sealed partial class MainWindow
         void Selected(string key)
         {
             if(haruStyle) Check(ReferenceEquals(modernNavigation!.SelectedItem, modernNavigationItems[key]), "Haru selects " + key);
-            else Check(((SolidColorBrush)navigation.Single(b => (string)b.Tag == key).Background).Color == ((SolidColorBrush)Brush(darkStyle?"#39433C":"#DCE4DB")).Color, "classic highlights " + key);
+            else Check(((SolidColorBrush)navigation.Single(b => (string)b.Tag == key).Background).Color == Brush(darkStyle?"#283B5B":"#DCEAFF").Color, "classic highlights " + key);
         }
         try
         {
@@ -81,6 +81,18 @@ public sealed partial class MainWindow
                     flyout.Hide();
                 }
                 await SaveNativePreview(Path.Combine(output, style + "-compact.png"));
+                await Navigate("flow"); Selected("flow");
+                var flow=body.Children.OfType<WebView2>().Single();
+                var core=flow.CoreWebView2!;
+                for(int n=0;n<80;n++){
+                    if(await core.ExecuteScriptAsync("document.querySelectorAll('job-workspace [role=tab]').length")=="2")break;
+                    await Task.Delay(100);
+                }
+                Check(await core.ExecuteScriptAsync("!!document.querySelector('.flow .m-switch')")=="true",style+" Miuix filters render");
+                await core.ExecuteScriptAsync("document.querySelectorAll('job-workspace [role=tab]')[1].click()");
+                await Task.Delay(250);
+                Check(await core.ExecuteScriptAsync("document.querySelectorAll('.flow-stages button').length")=="6",style+" Miuix board has six stages");
+                await SaveNativePreview(Path.Combine(output,style+"-board.png"));
                 await Navigate("jobs"); Selected("jobs");
                 await Resize(1400);
                 Check(haruStyle || !classicCompact && classicChildMenus["discovery"].Visibility == Visibility.Visible, style + " widening restores active group");
@@ -128,6 +140,7 @@ public sealed partial class MainWindow
             activeSync.TrySetResult();await waiting;activeSync=null;
             Check(waiting.IsCompletedSuccessfully,"closing continues only after synchronization finishes");
             await SaveNativePreview(Path.Combine(output,"haru-dark-sync-settings.png"));
+            await VerifyMiuixPages(output,Check);
             await File.WriteAllTextAsync(Path.Combine(output, "navigation-result.json"), JsonSerializer.Serialize(new { status = "passed", checks }, BackendClient.Json));
         }
         catch(Exception ex)

@@ -35,7 +35,15 @@ public final class AcceptanceInstrumentation extends Instrumentation {
         js("navigate('home');true");awaitUi("state.page==='home'&&!pageTransitionActive&&document.querySelectorAll('.home-grid .stat-card').length===6");capture(alignmentDir,"alignment-home.png");
         js("navigate('templates');true");awaitUi("state.page==='templates'&&!pageTransitionActive&&document.querySelectorAll('.templates-grid .card').length===14");capture(alignmentDir,"alignment-templates.png");
         js("window.testDavPort="+JSONObject.quote(davPort));String script;try(InputStream in=getContext().getAssets().open("acceptance.js")){script=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}js(script);
-        String report="null";for(int n=0;n<600;n++){report=js("window.acceptanceResult||null");if(!report.equals("null"))break;Thread.sleep(200);}
+        String report="null";for(int n=0;n<1000;n++){
+            String requested=js("window.capturePage||null");
+            if(!requested.equals("null")){
+                String page=(String)new JSONTokener(requested).nextValue();
+                if(!page.matches("[a-z-]+"))throw new IOException("Invalid capture name");
+                capture(alignmentDir,"page-"+page+".png");
+                js("window.capturePage=null;true");
+            }
+            report=js("window.acceptanceResult||null");if(!report.equals("null"))break;Thread.sleep(200);}
         report=verifyTouchMotion(report);
         File dir=new File(getTargetContext().getExternalFilesDir(null),"acceptance");dir.mkdirs();
         try(FileOutputStream out=new FileOutputStream(new File(dir,"result.json"))){out.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));}

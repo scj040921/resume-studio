@@ -20,7 +20,7 @@ public sealed partial class MainWindow
     {
         var item = new NavigationViewItem
         {
-            Content = node.Label, Tag = node.Key,
+            Content = node.Label, Tag = node.Key, CornerRadius=new CornerRadius(18),
             Icon = new FontIcon { Glyph = node.Glyph, FontSize = 16 },
             SelectsOnInvoked = !node.IsGroup,
             IsExpanded = expandedNavigationGroups.Contains(node.Key)
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
             var label = Text(node.Label, 14); label.Foreground = Brush(Ink);
             label.TextWrapping = TextWrapping.NoWrap; label.TextTrimming = TextTrimming.CharacterEllipsis;
             Grid.SetColumn(label, 1); content.Children.Add(label); classicLabels.Add(key, label);
-            var underline=new Border {Height=2,VerticalAlignment=VerticalAlignment.Bottom,HorizontalAlignment=HorizontalAlignment.Stretch,Margin=new Thickness(0,0,0,-5),CornerRadius=new CornerRadius(1),Background=Brush(Accent),Opacity=0,IsHitTestVisible=false};
+            var underline=new Border {Height=2,VerticalAlignment=VerticalAlignment.Bottom,HorizontalAlignment=HorizontalAlignment.Stretch,Margin=new Thickness(0,0,0,-5),CornerRadius=new CornerRadius(1),Background=Brush(darkStyle?"#A8CBFF":"#3482FF"),Opacity=0,IsHitTestVisible=false};
             Grid.SetColumn(underline,1);content.Children.Add(underline);classicUnderlines.Add(key,underline);
             if(node.IsGroup)
             {

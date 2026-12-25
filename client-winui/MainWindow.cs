@@ -103,8 +103,8 @@ public sealed partial class MainWindow : Window
     private static Border Card(UIElement child,Thickness? padding=null) => InteractiveCard(child,padding??new Thickness(20));
     private Button Button(string label,Func<Task> action,bool primary=false,bool completionFeedback=false)
     {
-        var b=new Button { Content=label,Padding=new Thickness(16,9,16,9),MinHeight=42,CornerRadius=new CornerRadius(14),FontFamily=ResumeTypography.InterfaceFont };
-        if(primary) { b.Background=Brush(darkStyle?"#DCE9E2":"#263F38"); b.Foreground=Brush(darkStyle?"#1E2924":"#FFFFFF"); }
+        var b=new Button { Content=label,Padding=new Thickness(16,9,16,9),MinHeight=42,CornerRadius=new CornerRadius(23),BorderThickness=new Thickness(0),Background=Brush(darkStyle?"#3DFFFFFF":"#10000000"),FontFamily=ResumeTypography.InterfaceFont };
+        if(primary) { b.Background=Brush(darkStyle?"#89B8FF":"#1B66DA"); b.Foreground=Brush(darkStyle?"#1E2924":"#FFFFFF"); }
         ButtonMotion(b); ToolTipService.SetToolTip(b,label);
         b.Click+=async (_,_)=>await Run(()=>ExecuteButton(b,action,completionFeedback)); return b;
     }
@@ -130,7 +130,7 @@ public sealed partial class MainWindow : Window
         await api.StartAsync(); Mark("backendReady"); ready=true; saveState.Text="本地服务已连接";
         reminderTimer.Start(); await CheckApplicationReminders();
         if(templates.Count==0) templates=await api.Get<List<Template>>("templates");
-        await Navigate("home"); Mark("firstPageReady");
+        await Navigate(Environment.GetCommandLineArgs().Contains("--job-flow")?"flow":"home"); Mark("firstPageReady");
         await AcknowledgeUpdateStartup();
         if(!VerificationSession)_=Run(MaintainStorageAfterStartup);
         if(!VerificationSession&&preferences.CheckUpdatesOnStartup) _=Run(()=>CheckForUpdates(true));
@@ -192,6 +192,7 @@ public sealed partial class MainWindow : Window
                 case "resumes": await ShowResumes(); break;
                 case "jobs": await ShowJobs(); break;
                 case "sources": await ShowCompanySources(); break;
+                case "flow": await ShowJobFlow(); break;
                 case "favorites": await ShowFavorites(); break;
                 case "applications": await ShowApplications(); break;
                 case "schedule": await ShowSchedule(); break;

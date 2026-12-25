@@ -59,7 +59,7 @@ $validator=$validator.Replace('Set.of(', 'MobileCompat.set(').Replace('List.of('
 [IO.File]::WriteAllText("$build\generated\com\resumestudio\Server.java",$validator,[Text.UTF8Encoding]::new($false))
 # Carry the exact desktop rendering styles, template catalog and examples into the APK.
 Copy-Item -Path "$source\assets\*" -Destination "$build\assets" -Recurse -Force
-# Bundle only the Fluent UI Web Components button and GSAP used by the WebView.
+# Bundle the offline Miuix controls, job workspace and animation runtime.
 # Node is a build-time dependency; no network assets are requested by the installed app.
 if(!(Get-Command npm -ErrorAction SilentlyContinue)){throw 'Node.js and npm are required to bundle the offline Android UI assets'}
 Push-Location $source
@@ -67,7 +67,7 @@ try{
     & npm ci --registry=https://registry.npmjs.org --no-audit --no-fund
     if($LASTEXITCODE){throw 'Android UI npm dependencies could not be restored'}
     & npm run build:vendor
-    if($LASTEXITCODE){throw 'Android Fluent UI and GSAP bundle failed'}
+    if($LASTEXITCODE){throw 'Android Miuix and GSAP bundle failed'}
 }finally{Pop-Location}
 if(!(Test-Path -LiteralPath "$build\assets\vendor.js")){throw 'Android offline UI bundle was not generated'}
 # Always use the tracked desktop verification key; *.pem intentionally excludes local secrets.

@@ -23,11 +23,13 @@
     <TrimMode Condition="'$(LightweightPublish)' == 'true'">partial</TrimMode>
     <JsonSerializerIsReflectionEnabledByDefault Condition="'$(LightweightPublish)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
     <BuiltInComInteropSupport Condition="'$(LightweightPublish)' == 'true'">true</BuiltInComInteropSupport>
-    <Version>0.9.12</Version>
+    <Version>0.9.13</Version>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="..\artifacts\miuix\vendor.js" Link="Assets\Miuix\vendor.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Miuix\index.html" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppLogo.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\UpdatePublicKey.pem" CopyToOutputDirectory="PreserveNewest" />
@@ -56,4 +58,8 @@
     <TrimmerRootAssembly Include="System.Text.Json" />
     <TrimmerRootAssembly Include="UglyToad.PdfPig" />
   </ItemGroup>
+  <Target Name="BundleMiuix" BeforeTargets="PrepareForBuild" Inputs="../client-android/page-controls.js;../client-android/ui-vendor.js;../client-android/workspace.js;../client-android/workspace.css;../client-android/matching.mjs;../client-android/package-lock.json;../client-android/package.json" Outputs="../artifacts/miuix/vendor.js">
+    <Exec WorkingDirectory="../client-android" Command="npm ci --no-audit --no-fund --registry=https://registry.npmjs.org" Condition="!Exists('../client-android/node_modules/miuix-vue/package.json')" />
+    <Exec WorkingDirectory="../client-android" Command="npm run build:vendor -- --outfile=../artifacts/miuix/vendor.js" />
+  </Target>
 </Project>

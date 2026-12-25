@@ -4,8 +4,30 @@
  xmlns:local="using:ResumeStudio">
  <Application.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
   <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+  <ResourceDictionary Source="Miuix.xaml"/>
  </ResourceDictionary.MergedDictionaries>
  <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/MiSans-Regular.ttf#MiSans</FontFamily>
+ <CornerRadius x:Key="ControlCornerRadius">14</CornerRadius>
+ <CornerRadius x:Key="OverlayCornerRadius">24</CornerRadius>
+ <CornerRadius x:Key="ComboBoxItemCornerRadius">12</CornerRadius>
+ <CornerRadius x:Key="SliderTrackCornerRadius">8</CornerRadius>
+ <x:Double x:Key="SliderTrackThemeHeight">12</x:Double>
+ <x:Double x:Key="SliderInnerThumbWidth">16</x:Double>
+ <x:Double x:Key="SliderInnerThumbHeight">16</x:Double>
+ <x:Double x:Key="ContentDialogButtonMinHeight">44</x:Double>
+ <x:Double x:Key="CheckBoxSize">22</x:Double>
+ <x:Double x:Key="CheckBoxHeight">40</x:Double>
+ <x:Double x:Key="NavigationViewItemOnLeftMinHeight">44</x:Double>
+ <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#3482FF"/>
+ <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#3482FF"/>
+ <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#3482FF"/>
+ <SolidColorBrush x:Key="SliderTrackFill" Color="#3482FF"/>
+ <Style TargetType="ContentDialog">
+   <Setter Property="CornerRadius" Value="28"/>
+   <Setter Property="PrimaryButtonStyle" Value="{StaticResource MiPrimary}"/>
+   <Setter Property="SecondaryButtonStyle" Value="{StaticResource MiButton}"/>
+   <Setter Property="CloseButtonStyle" Value="{StaticResource MiButton}"/>
+ </Style>
  <DataTemplate x:Key="JobCardTemplate"><local:JobCardPresenter /></DataTemplate>
  </ResourceDictionary></Application.Resources>
 </Application>

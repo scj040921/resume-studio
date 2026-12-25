@@ -26,7 +26,7 @@ public sealed partial class MainWindow
 
     private AppBarButton EditorAction(string label,Symbol icon,Func<Task> action,string? busyLabel=null)
     {
-        var button=new AppBarButton { Label=label,Icon=new SymbolIcon(icon) };
+        var button=new AppBarButton { Style=(Style)Microsoft.UI.Xaml.Application.Current.Resources["MiCommand"],Label=label,Icon=new SymbolIcon(icon) };
         ButtonMotion(button);ToolTipService.SetToolTip(button,label=="保存"?"保存 · Ctrl+S":label=="撤销"?"撤销 · Ctrl+Z":label=="重做"?"重做 · Ctrl+Y":label);
         button.Click+=async (_,_)=>await Run(()=>ExecuteButton(button,async ()=> {
             if(busyLabel is not null)button.Label=busyLabel;
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
         SaveIndicator(dirty?"有未保存的修改…":"已保存到本机",dirty);
         body.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });body.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto}); body.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(480) }); body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(16) }); body.ColumnDefinitions.Add(new ColumnDefinition { Width=new GridLength(1,GridUnitType.Star) });
-        var toolbar=new CommandBar { DefaultLabelPosition=CommandBarDefaultLabelPosition.Right,IsOpen=false,Margin=new Thickness(0,0,0,12),Background=PanelMaterial };
+        var toolbar=new CommandBar { DefaultLabelPosition=CommandBarDefaultLabelPosition.Right,IsOpen=false,CornerRadius=new CornerRadius(24),Margin=new Thickness(0,0,0,12),Background=PanelMaterial };
         toolbar.PrimaryCommands.Add(EditorAction(editorReturnPage=="home"?"返回首页":"我的简历",Symbol.Back,()=>Navigate(editorReturnPage)));
         toolbar.PrimaryCommands.Add(EditorAction("保存",Symbol.Save,SaveEditorExplicitly));
         toolbar.PrimaryCommands.Add(EditorAction("导出 PDF",Symbol.Download,ExportPdf,"准备 PDF…"));

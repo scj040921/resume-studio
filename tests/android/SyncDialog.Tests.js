@@ -2,10 +2,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 // Exercise the actual WebView action and dialog with a minimal DOM, without native/network services.
 const nodes=new Map();let activeElement;
-function element(){return {hidden:true,children:[],textContent:'',_html:'',classList:{remove(){},add(){}},style:{setProperty(){}},addEventListener(){},set innerHTML(value){this._html=value;this.children=[];},get innerHTML(){return this._html;},append(child){this.children.push(child);},focus(){activeElement=this;},click(){this.onclick?.();}};}
+function element(){return {querySelector:s=>s===".modal"?element():null,querySelectorAll:()=>nodes.get("#modal-buttons").children,getClientRects:()=>[{}],setAttribute(){},removeAttribute(){},hidden:true,children:[],textContent:'',_html:'',classList:{remove(){},add(){}},style:{setProperty(){},removeProperty(){}},addEventListener(){},set innerHTML(value){this._html=value;this.children=[];},get innerHTML(){return this._html;},append(child){this.children.push(child);},focus(){activeElement=this;},click(){this.onclick?.({detail:0});}};}
 for(const id of ['#overlay','#modal-body','#modal-buttons','#sync-result','#notice','#content','#nav','.nav-indicator'])nodes.set(id,element());
-const document={querySelector:s=>s==='#modal-buttons button'?nodes.get('#modal-buttons').children[0]:nodes.get(s),querySelectorAll:()=>[],createElement:element,addEventListener(){},get activeElement(){return activeElement;}};
-const context=vm.createContext({document,setTimeout,clearTimeout,console,window:{addEventListener(){}},addEventListener(){}});
+const document={hidden:true,removeEventListener(){},querySelector:s=>s==='#modal-buttons button'?nodes.get('#modal-buttons').children[0]:nodes.get(s),querySelectorAll:()=>[],createElement:element,addEventListener(){},get activeElement(){return activeElement;}};
+const context=vm.createContext({requestAnimationFrame:fn=>fn(),document,setTimeout,clearTimeout,console,window:{addEventListener(){}},addEventListener(){}});
 const source=fs.readFileSync(path.join(__dirname,'../../client-android/assets/app.js'),'utf8');
 const bootstrap=source.lastIndexOf('\n(async()=>');assert(bootstrap>0);vm.runInContext(source.slice(0,bootstrap),context);
 const version={exists:true,dataBytes:1234,deltaBytes:234,modifiedAt:'2026-01-02T03:04:05Z',counts:'1 份简历'};

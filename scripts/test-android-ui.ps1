@@ -37,8 +37,12 @@ if((Get-Content "$build\instrumentation.txt" -Raw) -match 'INSTRUMENTATION_RESUL
 New-Item -ItemType Directory -Force "$build\results"|Out-Null
 $reportFile=if($AnimationOnly){'motion-result.json'}else{'result.json'}
 $artifacts=if($AnimationOnly){@('motion-result.json','motion-final.png')}else{@('result.json','screen.png','dark-settings.png','light-settings.png','bottom-navigation.png','browser-safe-area.png','alignment-home.png','alignment-templates.png','resume.pdf','resume-pdf.png')}
+if(!$AnimationOnly){
+    $captures=& adb -s $Device shell ls /sdcard/Android/data/com.resumestudio.mobile/files/acceptance
+    $artifacts+=@($captures|Where-Object {$_ -match '^page-[a-z-]+\.png$'})
+}
 foreach($artifact in $artifacts){
-    $temporary=Join-Path $build ('pulled-'+$artifact)
+    $temporary=Join-Path ([IO.Path]::GetTempPath()) ('rs-'+[guid]::NewGuid().ToString('N')+'-'+$artifact)
     & adb -s $Device pull ("/sdcard/Android/data/com.resumestudio.mobile/files/acceptance/"+$artifact) $temporary
     if($LASTEXITCODE -ne 0){throw "Could not retrieve Android acceptance artifact: $artifact"}
     Move-Item -LiteralPath $temporary -Destination (Join-Path "$build\results" $artifact) -Force
