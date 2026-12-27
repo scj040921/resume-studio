@@ -54,7 +54,7 @@ public sealed partial class MainWindow : Window
         var searchShortcut=new Microsoft.UI.Xaml.Input.KeyboardAccelerator {Key=Windows.System.VirtualKey.K,Modifiers=Windows.System.VirtualKeyModifiers.Control};
         searchShortcut.Invoked+=async (_,e)=>{e.Handled=true;await Run(()=>ShowWorkspaceTools());};shell.KeyboardAccelerators.Add(searchShortcut);
         SystemNotices.Activated+=()=>DispatcherQueue.TryEnqueue(()=>{Activate();_=Run(()=>Navigate("schedule"));});
-        Content=shell;
+        desktopRoot.Children.Add(shell); Content=desktopRoot;
         shell.AddHandler(UIElement.PointerPressedEvent,new Microsoft.UI.Xaml.Input.PointerEventHandler((_,e)=>RememberRevealOrigin(e.GetCurrentPoint(pageHost).Position)),true);
         Activated+=(_,_)=> { if(haruStyle) NativeWindowGlass.Enable(WinRT.Interop.WindowNative.GetWindowHandle(this),darkStyle); };
         shell.Loaded+=async (_,_)=>await Run(Initialize);
@@ -131,6 +131,7 @@ public sealed partial class MainWindow : Window
         reminderTimer.Start(); await CheckApplicationReminders();
         if(templates.Count==0) templates=await api.Get<List<Template>>("templates");
         await Navigate(Environment.GetCommandLineArgs().Contains("--job-flow")?"flow":"home"); Mark("firstPageReady");
+        await StartControls();
         await AcknowledgeUpdateStartup();
         if(!VerificationSession)_=Run(MaintainStorageAfterStartup);
         if(!VerificationSession&&preferences.CheckUpdatesOnStartup) _=Run(()=>CheckForUpdates(true));
@@ -400,7 +401,7 @@ public sealed partial class MainWindow : Window
         c.Children.Add(JobLink(j));
         var actions=Row(); actions.Children.Add(Button("详情",async ()=> { var content=Stack(); content.Children.Add(Text(j.Company+" · "+j.Location,14,true)); content.Children.Add(Text(j.Description,14)); var dialog=new ContentDialog { XamlRoot=shell.XamlRoot,Title=j.Title,Content=new ScrollViewer { Content=content,MaxHeight=480 },PrimaryButtonText="前往投递",CloseButtonText="返回" }; if(await dialog.ShowAsync()==ContentDialogResult.Primary) await OpenJob(j); })); actions.Children.Add(Button("前往投递 ↗",()=>OpenJob(j),true));
         actions.Children.Add(Button(favorite?"取消收藏":"收藏职位",()=>favorite?RemoveFavorite(j):CollectFavorite(j))); if(favorite) { actions.Children.Add(Button("编辑收藏",()=>EditFavorite(j,false))); actions.Children.Add(Button("自动补全",()=>ResolveFavorite(j))); } actions.Children.Add(Button("复制链接",()=>CopyJobLink(j))); c.Children.Add(actions);
-        var followup=Row();followup.Children.Add(Button("针对岗位制作简历",()=>FitJob(j)));followup.Children.Add(Button("记录／查看投递",()=>EditJobApplication(j)));c.Children.Add(followup);
+        var followup=Flow();if(favorite)followup.Children.Add(Button("查看匹配与差距",()=>OpenFlow(j.Id),true));followup.Children.Add(Button("针对岗位制作简历",()=>FitJob(j)));followup.Children.Add(Button("记录／查看投递",()=>EditJobApplication(j)));c.Children.Add(followup);
         if(!favorite)return Card(c);
         static string OneLine(string? value)=>System.Text.RegularExpressions.Regex.Replace(value??"",@"\s+"," ").Trim();
         var summary=Stack(5);var title=Text(OneLine(j.Title),17,true);title.MaxLines=2;title.TextTrimming=TextTrimming.CharacterEllipsis;ToolTipService.SetToolTip(title,j.Title);summary.Children.Add(title);

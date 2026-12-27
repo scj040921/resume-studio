@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://resumestudio.assets; style-src 'unsafe-inline'; font-src https://resumestudio.assets">
+<style>
+@font-face{font-family:MiSans;src:url('https://resumestudio.assets/Fonts/MiSans-Regular.ttf')}
+html,body,#root{margin:0;overflow:hidden;background:transparent!important;font:14px MiSans,sans-serif;user-select:none}
+.slot{position:absolute;box-sizing:border-box;display:flex;align-items:center;gap:8px;color:#20242b}
+.dark .slot{color:#f3f4f6}
+.slot .m-button,.slot .m-input,.slot .m-dropdown-preference,.slot .m-basic-component{width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;padding:0 10px;border-radius:22px;font:inherit;overflow:hidden}
+.slot .m-button:not(.m-button--primary),.slot .m-input,.slot .m-dropdown-preference,.slot .m-basic-component{background:rgba(80,95,115,.093);color:inherit}
+.dark .slot .m-button:not(.m-button--primary),.dark .slot .m-input,.dark .slot .m-basic-component{background:#ffffff19}
+.slot .m-button:active{transform:scale(.96)}
+.slot .m-button:hover{filter:brightness(.93)}
+.slot .m-button.primary{background:#246bea;color:white}
+.slot .m-button span,.slot .caption,.slot .m-dropdown-preference__value{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.slot .m-input,.slot .m-basic-component{border-radius:15px;padding:0 12px}
+.slot .m-input__content,.slot .m-input__field{padding:0;margin:0;font:inherit;line-height:1.5;min-height:0;width:100%;height:100%;box-sizing:border-box;user-select:text}
+.slot .m-input__content{display:flex;align-items:center}
+.slot textarea.m-input__field{padding:10px 0;overflow:auto;resize:none}
+.slot .m-input:focus-within,.slot :focus-visible{outline:2px solid #448aff;outline-offset:-2px}
+.slot .m-input__field:focus-visible{outline:none}
+.slot .m-slider{width:100%}
+.slot .m-dropdown-preference__end{width:100%;justify-content:space-between;min-width:0}
+.slot .m-dropdown-preference__value{color:inherit;font-size:14px;max-width:100%}
+.m-dropdown-preference__popup{max-height:75vh;overflow:auto;backdrop-filter:blur(22px)}
+.slot .m-switch,.slot .m-checkbox{flex-shrink:0}
+.slot.switch{justify-content:space-between}
+.slot .caption{cursor:pointer}
+.slot.command .m-button{padding:0 4px;font-size:13px}
+.slot.headed{flex-direction:column;align-items:stretch;gap:1px}
+.slot.headed label,.slot.switch .caption{font:13px/20px MiSans;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.headed label{padding:1px 10px}
+.slot.headed .m-slider{margin-top:5px}
+.slot .m-button,.slot .m-input,.slot.choice,.slot.headed,.slot.switch,.slot.check{background-color:#f0f2f5}
+.dark .slot .m-button,.dark .slot .m-input,.dark .slot.choice,.dark .slot.headed,.dark .slot.switch,.dark .slot.check{background-color:#32353b}
+.slot .m-button:not(.m-button--primary):not(.blank){background:#edf0f4}
+.dark .slot .m-button:not(.m-button--primary):not(.blank){background:#353941}
+.slot.choice>*,.slot.choice .m-basic-component,.slot.headed .m-input{background:transparent!important}
+.slot.choice>*{padding:0;min-height:0;flex:1;display:flex;align-items:center}
+.slot .m-dropdown-preference__end{padding:0 8px}
+.slot.switch{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+.slot.switch .caption{max-width:100%}
+.slot.switch .caption:empty{display:none}
+.slot.check,.slot.switch{background-color:#fff}
+.dark .slot.check,.dark .slot.switch{background-color:#27292d}
+.slot.check{gap:4px}
+.slot.check .caption{font-size:13px}
+.slot.nav .m-button:not(.blank){display:flex;align-items:center;justify-content:flex-start;gap:13px;padding:0 12px;background:#f1f4f6}
+.dark .slot.nav .m-button:not(.blank){background:#24272b}
+.dark .slot.nav{background:#24272b}
+.slot.nav i{font:16px "Segoe Fluent Icons","Segoe MDL2 Assets";flex-shrink:0}
+.slot.nav .m-button.selected:not(.blank){background:#dae8ff;color:#165dc9}
+.dark .slot.nav .m-button.selected:not(.blank){background:#234471;color:#c5ddff}
+.slot.nav .m-button:not(.blank):hover{background:#c8dffa;color:#194369}
+.slot.command{padding:1px 2px}
+.slot.command .m-button{border:2px solid #fff}
+.dark .slot.command .m-button{border-color:#27292d}
+.m-dropdown-preference__dim{background:transparent!important}
+.slot .m-button span{white-space:pre-line;line-height:1.35}
+.slot.nav .m-button span{white-space:nowrap}
+.slot .m-button.primary{background:#246bea;color:#fff}
+.slot.headed label{color:#436185}
+.dark .slot.headed label{color:#accdff}
+.slot.check .caption{white-space:normal;line-height:1.25}
+.slot.nav .m-button.group span{font-weight:650}
+.slot.nav .m-button.child{padding-left:28px;font-size:13px}
+.slot.nav .m-button.child i{font-size:14px}
+.slot.nav .m-button:not(.blank){border-radius:14px}
+.slot .m-button:not(.blank):focus-visible{outline:2px solid #4385ff;outline-offset:-3px}
+.m-dropdown-preference__popup{border:1px solid #8493ae66}
+.slot.swatch .m-button:not(.blank){padding:2px}
+.slot.swatch i{width:16px;height:16px;border-radius:50%;display:block}
+.slot.metric .m-button:not(.blank){align-items:flex-start;flex-direction:column;gap:3px}
+.slot.metric small{font-size:12px}
+.slot.metric strong{font-size:23px;font-weight:500}
+</style><script defer src="https://resumestudio.assets/Miuix/desktop.js"></script></head>
+<body><div id="root"></div></body></html>

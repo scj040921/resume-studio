@@ -63,14 +63,14 @@ public sealed partial class MainWindow
         }
         query.TextChanged+=(_,_)=>Refresh(); stage.SelectionChanged+=(_,_)=>Refresh(); pending.Checked+=(_,_)=>Refresh(); pending.Unchecked+=(_,_)=>Refresh(); Refresh(); FillScroll(panel);
     }
-    private async Task EditApplication(ApplicationRecord original,string returnPage="applications")
+    private async Task EditApplication(ApplicationRecord original,string returnPage="applications",string? preferredResume=null)
     {
         if(original.UpdatedAt.Length>0)original=(await api.Get<List<ApplicationRecord>>("applications")).FirstOrDefault(r=>r.Id==original.Id)??throw new InvalidOperationException("投递记录已被删除，请刷新列表。");
         var r=CloneDocument(original);
         var resumes=await api.Get<List<Resume>>("resumes"); resumes.Insert(0,new Resume {Id="",Title="未绑定简历"});
         var panel=Stack(12); var title=new TextBox {Header="职位名称",Text=r.Title,MaxLength=250}; var company=new TextBox {Header="公司",Text=r.Company,MaxLength=200}; var url=new TextBox {Header="招聘页面链接（HTTPS）",Text=r.Url,MaxLength=3000};
         var status=new ComboBox {Header="当前进度",ItemsSource=ApplicationStages,SelectedItem=r.Status,HorizontalAlignment=HorizontalAlignment.Stretch};
-        var resume=new ComboBox {Header="确认已使用的简历（保存后固定为快照）",ItemsSource=resumes,DisplayMemberPath="Title",SelectedIndex=0,IsEnabled=r.ResumeSnapshot is null,HorizontalAlignment=HorizontalAlignment.Stretch};
+        var resume=new ComboBox {Header="确认已使用的简历（保存后固定为快照）",ItemsSource=resumes,DisplayMemberPath="Title",SelectedIndex=r.ResumeSnapshot is null?Math.Max(0,resumes.FindIndex(x=>x.Id==preferredResume)):0,IsEnabled=r.ResumeSnapshot is null,HorizontalAlignment=HorizontalAlignment.Stretch};
         foreach(var element in new UIElement[] {title,company,url,status,resume}) panel.Children.Add(element);
         if(r.ResumeSnapshot is not null) panel.Children.Add(Text("已固定投递快照："+r.ResumeTitle+"。之后修改简历不会改变此快照。",12));
         var scheduled=new CheckBox {Content="有下一次笔试／面试／跟进安排",IsChecked=!string.IsNullOrEmpty(r.DueAt)}; panel.Children.Add(scheduled);
@@ -81,7 +81,11 @@ public sealed partial class MainWindow
         date.DateChanged+=(_,_)=>done.IsChecked=false;time.TimeChanged+=(_,_)=>done.IsChecked=false;kind.SelectionChanged+=(_,_)=>done.IsChecked=false;
         var notes=new TextBox {Header="备注／地点／会议链接",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Text=r.Notes,MinHeight=85,MaxLength=10000};
         var review=new TextBox {Header="笔试／面试复盘",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Text=r.Review,PlaceholderText="题目、回答、反馈、待补知识和下次改进",MinHeight=140,MaxLength=10000}; panel.Children.Add(notes); panel.Children.Add(review);
-        void ScheduleEnabled() {kind.IsEnabled=date.IsEnabled=time.IsEnabled=done.IsEnabled=scheduled.IsChecked==true;}
+        void ScheduleEnabled() {
+            var enabled=scheduled.IsChecked==true;
+            kind.IsEnabled=date.IsEnabled=time.IsEnabled=done.IsEnabled=enabled;
+            kind.Visibility=date.Visibility=time.Visibility=done.Visibility=enabled?Visibility.Visible:Visibility.Collapsed;
+        }
         scheduled.Checked+=(_,_)=>{done.IsChecked=false;ScheduleEnabled();}; scheduled.Unchecked+=(_,_)=>ScheduleEnabled(); ScheduleEnabled();
         var dialog=SaveForm("更新投递记录",panel,"保存记录",async ()=> {
         r=CloneDocument(original);
@@ -96,13 +100,14 @@ public sealed partial class MainWindow
         await api.Save("applications",r);
         });
         if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;
-        await RefreshPage(returnPage);Feedback("投递记录已保存",r.Company+" · "+r.Title+" · "+r.Status);await CheckApplicationReminders();
+        if(returnPage=="flow")await ReloadFlow();else await RefreshPage(returnPage);
+        Feedback("投递记录已保存",r.Company+" · "+r.Title+" · "+r.Status);await CheckApplicationReminders();
     }
-    private async Task EditJobApplication(Job job)
+    private async Task EditJobApplication(Job job,string? preferredResume=null)
     {
         // The backend matches canonical links atomically; opening the editor does not invent a submission.
         var result=await api.Post<CollectionResult<ApplicationRecord>>("applications/find",job);
-        await EditApplication(result.Record??new ApplicationRecord {JobId=job.Id,Title=job.Title,Company=job.Company,Url=job.Url,Status="已投递"},currentPage);
+        await EditApplication(result.Record??new ApplicationRecord {JobId=job.Id,Title=job.Title,Company=job.Company,Url=job.Url,Status="已投递"},currentPage,preferredResume);
     }
     private async Task ViewApplication(string id)
     {

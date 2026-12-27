@@ -26,7 +26,7 @@ public sealed partial class MainWindow
 
     private AppBarButton EditorAction(string label,Symbol icon,Func<Task> action,string? busyLabel=null)
     {
-        var button=new AppBarButton { Style=(Style)Microsoft.UI.Xaml.Application.Current.Resources["MiCommand"],Label=label,Icon=new SymbolIcon(icon) };
+        var button=new AppBarButton { Label=label,Icon=new SymbolIcon(icon) };
         ButtonMotion(button);ToolTipService.SetToolTip(button,label=="保存"?"保存 · Ctrl+S":label=="撤销"?"撤销 · Ctrl+Z":label=="重做"?"重做 · Ctrl+Y":label);
         button.Click+=async (_,_)=>await Run(()=>ExecuteButton(button,async ()=> {
             if(busyLabel is not null)button.Label=busyLabel;

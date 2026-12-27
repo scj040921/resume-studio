@@ -19,6 +19,10 @@ string? Parent(string page) => (string?)catalog.GetMethod("ParentKey")!.Invoke(n
 Check(Selected("editor") == "resumes", "editor highlights My Resumes");
 Check(Selected("sources") == "sources" && Selected("jobs") == "jobs", "child pages keep their own selected key");
 Check(Parent("sources") == "discovery" && Parent("jobs") == "discovery", "both job pages expand the discovery group");
+foreach(var (group,children) in new[]{("opportunities",new[]{"favorites","flow"}),("tracking",new[]{"applications","schedule"}),("practice",new[]{"interviews","exams"})}){
+    Check(Children(roots.Single(n=>Key(n)==group)).Select(Key).SequenceEqual(children),group+" keeps tasks in workflow order");
+    Check(children.All(key=>Parent(key)==group&&!roots.Any(n=>Key(n)==key)),group+" routes have one navigation parent");
+}
 Check(Parent("editor") is null && Parent("settings") is null, "unrelated pages do not expand discovery");
 Check(roots.Where(n => (bool)n.GetType().GetProperty("IsFooter")!.GetValue(n)!).Select(Key).SequenceEqual(new[] { "about", "settings" }), "about and settings remain in the footer");
 Console.WriteLine($"PASS: {checks.Count} navigation checks");

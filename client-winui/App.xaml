@@ -4,7 +4,6 @@
  xmlns:local="using:ResumeStudio">
  <Application.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
   <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
-  <ResourceDictionary Source="Miuix.xaml"/>
  </ResourceDictionary.MergedDictionaries>
  <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/MiSans-Regular.ttf#MiSans</FontFamily>
  <CornerRadius x:Key="ControlCornerRadius">14</CornerRadius>
@@ -24,9 +23,6 @@
  <SolidColorBrush x:Key="SliderTrackFill" Color="#3482FF"/>
  <Style TargetType="ContentDialog">
    <Setter Property="CornerRadius" Value="28"/>
-   <Setter Property="PrimaryButtonStyle" Value="{StaticResource MiPrimary}"/>
-   <Setter Property="SecondaryButtonStyle" Value="{StaticResource MiButton}"/>
-   <Setter Property="CloseButtonStyle" Value="{StaticResource MiButton}"/>
  </Style>
  <DataTemplate x:Key="JobCardTemplate"><local:JobCardPresenter /></DataTemplate>
  </ResourceDictionary></Application.Resources>

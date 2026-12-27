@@ -13,7 +13,7 @@ public sealed partial class MainWindow
         fields.Children.Insert(0,error);
         var form=new ContentControl {Content=fields,HorizontalContentAlignment=HorizontalAlignment.Stretch};
         var dialog=new ContentDialog {XamlRoot=shell.XamlRoot,Title=title,Content=new ScrollViewer {Content=form,MaxHeight=580,Padding=new Thickness(0,0,14,0),HorizontalContentAlignment=HorizontalAlignment.Stretch,MinWidth=Math.Clamp(shell.ActualWidth-120,200,420)},PrimaryButtonText=saveLabel,CloseButtonText="取消",DefaultButton=ContentDialogButton.None};
-        ApplyMiuixControls(dialog.Resources);
+
         bool submitting=false;dialog.Closing+=(_,args)=>{if(submitting)args.Cancel=true;};
         dialog.PrimaryButtonClick+=async (_,args)=> {
             if(submitting){args.Cancel=true;return;}submitting=true;

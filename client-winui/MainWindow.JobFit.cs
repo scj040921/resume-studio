@@ -21,11 +21,11 @@ public sealed partial class MainWindow
         job.Title=title.Text; job.Company=company.Text; job.Description=description.Text;
         await ShowJobFit(job,current);
     }
-    private async Task FitJob(Job job)
+    private async Task FitJob(Job job,string? preferredResume=null)
     {
         await SaveCurrent(); var resumes=await api.Get<List<Resume>>("resumes");
         if(resumes.Count==0) {Success("请先创建一份简历","在模板中心填写真实经历后，可针对收藏岗位制作独立版本。"); return;}
-        var choice=new ComboBox {Header="选择基础简历",ItemsSource=resumes,DisplayMemberPath="Title",SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
+        var choice=new ComboBox {Header="选择基础简历",ItemsSource=resumes,DisplayMemberPath="Title",SelectedIndex=Math.Max(0,resumes.FindIndex(r=>r.Id==preferredResume)),HorizontalAlignment=HorizontalAlignment.Stretch};
         var description=new TextBox {Header="职位要求（信息不完整时请从官网补充）",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Text=job.Description,MinHeight=200,MaxLength=30000};
         var content=Stack(); content.Children.Add(choice); content.Children.Add(description);
         if(await new ContentDialog {XamlRoot=shell.XamlRoot,Title="针对岗位制作简历",Content=content,PrimaryButtonText="开始对照",CloseButtonText="返回"}.ShowAsync()!=ContentDialogResult.Primary) return;

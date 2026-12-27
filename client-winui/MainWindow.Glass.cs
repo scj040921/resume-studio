@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         if(!haruStyle) NativeWindowGlass.Disable(handle);
         if (!haruStyle) { shell.Background=Brush(darkStyle?"#1B1E1C":"#F3F5F2"); return; }
         // Transparent hosts are essential: opaque NavigationView/card backgrounds cover the DWM acrylic.
-        shell.Background=Brush(acrylic?(darkStyle?"#18191B25":"#14F7F7FA"):(darkStyle?"#252732":"#F7F7FA"));
+        shell.Background=Brush(acrylic?(darkStyle?"#AB151821":"#14F7F7FA"):(darkStyle?"#252732":"#F7F7FA"));
         // One real window blur, with translucent tint on top. Per-card AcrylicBrush can fall back to
         // an opaque fill in desktop windows, hiding the glass; layering tints also avoids repeated blur work.
         // Blur belongs to the window and navigation; reading surfaces remain stable.

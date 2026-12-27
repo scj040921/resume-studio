@@ -11,7 +11,7 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, TextBlock> classicLabels = new();
     private readonly Dictionary<string, Border> classicUnderlines = new();
     private readonly Dictionary<string, FontIcon> classicChevrons = new();
-    private readonly HashSet<string> expandedNavigationGroups = new() { "discovery" };
+    private readonly HashSet<string> expandedNavigationGroups = new() { "discovery","opportunities","tracking" };
     private Grid? classicSidebar;
     private FrameworkElement? classicBrandName, classicBrandSubtitle, classicFooter;
     private bool classicCompact;

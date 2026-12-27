@@ -50,7 +50,8 @@ public sealed partial class MainWindow
             catch(Exception ex) {Feedback("页面读取未完成",ex.Message);}
         }
         if(create)ResetFavoriteView();
-        await Navigate("favorites");Success(create?(created?"职位已收藏":"已有该职位的收藏"):"收藏已保存",created?job.Title:"已保留原有备注和内容；如需修改，请选择“编辑收藏”。");
+        if(currentPage=="flow"&&!create)await ReloadFlow();else await Navigate("favorites");
+        Success(create?(created?"职位已收藏":"已有该职位的收藏"):"收藏已保存",created?job.Title:"已保留原有备注和内容；如需修改，请选择“编辑收藏”。");
     }
     private async Task CollectFavorite(Job job)
     {

@@ -23,12 +23,14 @@
     <TrimMode Condition="'$(LightweightPublish)' == 'true'">partial</TrimMode>
     <JsonSerializerIsReflectionEnabledByDefault Condition="'$(LightweightPublish)' == 'true'">true</JsonSerializerIsReflectionEnabledByDefault>
     <BuiltInComInteropSupport Condition="'$(LightweightPublish)' == 'true'">true</BuiltInComInteropSupport>
-    <Version>0.9.13</Version>
+    <Version>0.9.14</Version>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="..\artifacts\miuix\vendor.js" Link="Assets\Miuix\vendor.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\artifacts\miuix\desktop.js" Link="Assets\Miuix\desktop.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Miuix\desktop.html" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Miuix\index.html" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppLogo.png" CopyToOutputDirectory="PreserveNewest" />
@@ -46,6 +48,9 @@
     <!-- Resource-only source for the notification runtime satellite; build.ps1
          extracts one DLL without adding the umbrella runtime's other payloads. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="1.8.260317003" ExcludeAssets="all" />
+    <PackageDownload Include="Microsoft.Graphics.Win2D" Version="[1.2.0]" />
+    <Reference Include="Microsoft.Graphics.Canvas.Interop" HintPath="$(NuGetPackageRoot)microsoft.graphics.win2d\1.2.0\lib\net6.0-windows10.0.19041.0\Microsoft.Graphics.Canvas.Interop.dll" />
+    <Content Include="$(NuGetPackageRoot)microsoft.graphics.win2d\1.2.0\runtimes\win-x64\native\Microsoft.Graphics.Canvas.dll" Link="Microsoft.Graphics.Canvas.dll" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <!-- Preserve the complete application (including JSON models / XAML bindings) and native interop.
@@ -58,8 +63,9 @@
     <TrimmerRootAssembly Include="System.Text.Json" />
     <TrimmerRootAssembly Include="UglyToad.PdfPig" />
   </ItemGroup>
-  <Target Name="BundleMiuix" BeforeTargets="PrepareForBuild" Inputs="../client-android/page-controls.js;../client-android/ui-vendor.js;../client-android/workspace.js;../client-android/workspace.css;../client-android/matching.mjs;../client-android/package-lock.json;../client-android/package.json" Outputs="../artifacts/miuix/vendor.js">
+  <Target Name="BundleMiuix" BeforeTargets="PrepareForBuild" Inputs="desktop.js;../client-android/page-controls.js;../client-android/ui-vendor.js;../client-android/workspace.js;../client-android/workspace.css;../client-android/matching.mjs;../client-android/package-lock.json;../client-android/package.json" Outputs="../artifacts/miuix/vendor.js;../artifacts/miuix/desktop.js">
     <Exec WorkingDirectory="../client-android" Command="npm ci --no-audit --no-fund --registry=https://registry.npmjs.org" Condition="!Exists('../client-android/node_modules/miuix-vue/package.json')" />
     <Exec WorkingDirectory="../client-android" Command="npm run build:vendor -- --outfile=../artifacts/miuix/vendor.js" />
+    <Exec WorkingDirectory="../client-android" EnvironmentVariables="NODE_PATH=$(MSBuildProjectDirectory)\..\client-android\node_modules" Command="npm exec --offline -- esbuild ../client-winui/desktop.js --bundle --minify --target=chrome100 --loader:.css=text --outfile=../artifacts/miuix/desktop.js" />
   </Target>
 </Project>

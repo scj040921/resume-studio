@@ -54,7 +54,16 @@ public sealed partial class MainWindow
         }
         void ArrangeMetrics(double width){int count=width>=600?4:2;metrics.RowSpacing=count==4?0:12;for(int i=0;i<4;i++){metrics.ColumnDefinitions[i].Width=i<count?new GridLength(1,GridUnitType.Star):new GridLength(0);Grid.SetColumn((FrameworkElement)metrics.Children[i],i%count);Grid.SetRow((FrameworkElement)metrics.Children[i],i/count);}}
         metrics.SizeChanged+=(_,e)=>ArrangeMetrics(e.NewSize.Width);ArrangeMetrics(0);
-        var progress=Stack(12);progress.Children.Add(Text("工作进度",16,true));progress.Children.Add(metrics);var progressCard=Card(progress,new Thickness(24));progressCard.Tag="home-progress";panel.Children.Add(progressCard);
+        var progress=Stack(12);progress.Children.Add(Text("工作进度",16,true));progress.Children.Add(metrics);
+        var workflow=Flow(8);
+        var urgent=agenda.Count(e=>!e.Completed&&(e.Date==DateTime.Today||e.Overdue(now)));
+        var nextStep=urgent>0?$"先处理今天或已到期的 {urgent} 项安排":resumes.Count==0?"从一份基础简历开始":favorites.Count==0?"先收藏目标职位，再对照简历":open>0?"跟进投递，安排下一步":"对照技能，选择准备投递的职位";
+        progress.Children.Add(Text(nextStep,14,true));
+        if(urgent>0)workflow.Children.Add(Button("查看待办",async ()=>{scheduleView=2;scheduleApplicationId="";scheduleQuery="";scheduleKind="全部类型";await Navigate("schedule");},true));
+        workflow.Children.Add(Button("发现职位",()=>Navigate("jobs"),urgent==0&&resumes.Count>0&&favorites.Count==0));
+        workflow.Children.Add(Button("对照收藏与简历",()=>OpenFlow(),urgent==0&&resumes.Count>0&&favorites.Count>0&&open==0));
+        workflow.Children.Add(Button("跟进投递",()=>OpenFlow(board:true),urgent==0&&open>0));
+        progress.Children.Add(workflow);var progressCard=Card(progress,new Thickness(24));progressCard.Tag="home-progress";panel.Children.Add(progressCard);
 
         var columns=new Grid {ColumnSpacing=24,RowSpacing=24};columns.ColumnDefinitions.Add(new ColumnDefinition());columns.ColumnDefinitions.Add(new ColumnDefinition());columns.RowDefinitions.Add(new RowDefinition());columns.RowDefinitions.Add(new RowDefinition());
         var next=Stack(12);next.Children.Add(Text("今日与近期",18,true));

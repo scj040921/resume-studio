@@ -15,6 +15,8 @@ const defaults=()=>({query:'',city:'',skills:'',exclude:'',source:'',fresh:false
 const coverage=j=>j.score===null?'待对照':j.score+'%'
 class JobWorkspace extends HTMLElement{
   show(data,action,dark){
+    const prev=data.refresh?this.remember?.():null
+    this.app?.unmount()
     setThemeMode(dark?'dark':'light')
     const sources=['全部来源',...new Set(data.favorites.map(j=>j.source).filter(Boolean))]
     const filters=reactive(defaults()),expanded=ref(window.innerWidth>=720)
@@ -23,6 +25,14 @@ class JobWorkspace extends HTMLElement{
     const jobs=computed(()=>pool(data,resume.value,filters))
     const apps=data.applications
     const selected=ref(null)
+    tab.value=prev?.tab??(data.board?1:0)
+    if(prev){
+      index.value=Math.max(0,data.resumes.findIndex(r=>r.id===prev.resumeId))
+      Object.assign(filters,prev.filters)
+      stage.value=prev.stage
+      expanded.value=prev.expanded
+      limit.value=prev.limit
+    }
     const field=(key,label)=>h(MiuixInput,{label,...model(filters[key],v=>{filters[key]=v;limit.value=12})})
     let scroll=0
     function inspect(job){
@@ -34,7 +44,16 @@ class JobWorkspace extends HTMLElement{
     }
     function close(){selected.value=null;nextTick(()=>window.scrollTo(0,scroll))}
     this.closeDetail=()=>{if(!selected.value)return false;close();return true}
-    const record=j=>j.application?action('application',j.application.id):action('record',j.id)
+    this.remember=()=>({tab:tab.value,stage:stage.value,filters:{...filters},expanded:expanded.value,limit:limit.value,resumeId:resume.value?.id,job:selected.value?.id,draft:draft.value,scroll,position:window.scrollY})
+    const focus=prev?prev.job:data.focusJob
+    if(focus){
+      const match=jobs.value.find(j=>j.id===focus)
+      if(match){
+        inspect(match)
+        if(prev){draft.value=prev.draft;scroll=prev.scroll}
+      }
+    }
+    const record=j=>j.application?action('application',j.application.id):action('record',j.id,resume.value?.id)
     const copy=async()=>{
       try{await navigator.clipboard.writeText(draft.value);feedback.value='已复制，请在发送前核对内容'}
       catch{const el=this.querySelector('textarea');el.focus();el.select();feedback.value=document.execCommand('copy')?'已复制':'请长按选中文字复制'}
@@ -43,6 +62,7 @@ class JobWorkspace extends HTMLElement{
       row(button('‹ 返回列表',close),button('编辑收藏',()=>action('favorite',j.id))),
       card('detail',[h('h2',j.title),note([j.company,j.location,j.salary,j.source,j.status].filter(Boolean).join(' · ')),
         row(title('技能词覆盖率 · '+coverage(j)),button(j.application?'跟进投递':'记录投递',()=>record(j),true)),
+        data.desktop&&row(note(resume.value?'当前对照 · '+resume.value.title:'尚未选择简历'),resume.value?button('制作岗位版简历',()=>action('tailor',j.id,resume.value.id)):button('选择模板',()=>action('templates'))),
         ...j.hits.map(hit=>h('div',{class:'flow-evidence'},[title(hit.label+' · '+hit.title),h('div',hit.text)])),
         note(!resume.value?'请先创建简历':j.score===null?'未识别到技能，请在筛选中补充技能词。':j.missing.length?'简历未提及 · '+j.missing.join('、'):'已提及全部识别到的技能词')]),
       card('draft',[title('招呼语草稿'),h(MiuixInput,{singleLine:false,...model(draft.value,v=>{draft.value=v;feedback.value=''})}),row(button('复制招呼语',copy,true),note(feedback.value||'仅在本机生成，不会自动发送'))]),
@@ -68,7 +88,7 @@ class JobWorkspace extends HTMLElement{
       const rows=apps.filter(a=>!stage.value||a.status===stage.value)
       return [card('counts',[row(title('投递记录 · '+apps.length),button('管理投递',()=>action('applications'))),
         h('div',{class:'flow-stages'},stages.map(s=>button(s+' '+apps.filter(a=>a.status===s).length,()=>{stage.value=stage.value===s?'':s;limit.value=12},stage.value===s)))]),
-        ...rows.slice(0,limit.value).map(a=>card('app'+a.id,[title([a.title,a.company].filter(Boolean).join(' · ')),note([a.resumeTitle,a.deadlineAt&&'截止 '+new Date(a.deadlineAt).toLocaleDateString()].filter(Boolean).join('　')),row(a.status,button('跟进记录',()=>action('application',a.id)))])),
+        ...rows.slice(0,limit.value).map(a=>card('app'+a.id,[title([a.title,a.company].filter(Boolean).join(' · ')),note([a.resumeTitle,a.deadlineAt&&'截止 '+new Date(a.deadlineAt).toLocaleDateString()].filter(Boolean).join('　')),data.desktop&&a.dueAt&&!a.reminderDone&&note((new Date(a.dueAt)<new Date()?'已到期 · ':'下一步 · ')+(a.eventKind||'跟进')+' '+new Date(a.dueAt).toLocaleString('zh-CN',{dateStyle:'short',timeStyle:'short'})),row(a.status,data.desktop&&button('关联日程',()=>action('agenda',a.id)),button('跟进记录',()=>action('application',a.id)))])),
         !rows.length&&note(stage.value?'这个阶段暂无记录，再次点击阶段可查看全部。':'还没有投递记录，可从岗位优选中添加。'),
         rows.length>limit.value&&button('显示更多',()=>limit.value+=12)]
     }
@@ -76,6 +96,7 @@ class JobWorkspace extends HTMLElement{
       h(MiuixTabRow,{tabs:['岗位优选','投递看板'],...model(tab.value,v=>{tab.value=v;limit.value=12})}),
       ...(tab.value?board():candidates()),button('查找职位',()=>action('jobs'))])})
     this.app.mount(this)
+    if(prev)nextTick(()=>window.scrollTo(0,prev.position))
   }
   disconnectedCallback(){this.app?.unmount()}
 }
@@ -84,6 +105,6 @@ const css=document.createElement('style')
 css.textContent=styles
 document.head.append(css)
 if(window.chrome?.webview&&document.querySelector('job-workspace')){
-  window.chrome.webview.addEventListener('message',({data})=>document.querySelector('job-workspace').show(data,(action,id)=>window.chrome.webview.postMessage({action,id}),data.dark))
+  window.chrome.webview.addEventListener('message',({data})=>document.querySelector('job-workspace').show(data,(action,id,resumeId)=>window.chrome.webview.postMessage({action,id,resumeId}),data.dark))
   window.chrome.webview.postMessage({action:'ready'})
 }
