@@ -468,3 +468,14 @@ body.dark .save-status.save-error{color:#f4b2a9}
  .preview-controls .preview-export{display:flex;margin-inline-start:0}
  .preview-controls .preview-export :is(button,miuix-button){flex:1}
 }
+
+/* Keep the action hierarchy readable at phone widths and in glass mode. */
+.task-group.card{padding:14px 16px;margin-block:12px}
+.task-group h2,.next-step h2{font-size:16px;margin:0 0 8px}
+.task-group>div{display:flex;gap:10px}
+.task-group miuix-button{flex:1;min-width:0;min-height:48px}
+.next-step{display:flex;align-items:center;gap:12px;padding:16px;border-radius:24px;background:rgba(52,130,255,.086);margin:18px 0}
+.next-step>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.next-step p{margin:0;line-height:1.55}
+.next-step miuix-button{flex:none;min-height:48px}
+#next-event[hidden]{display:none}

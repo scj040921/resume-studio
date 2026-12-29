@@ -92,6 +92,10 @@ public final class MobileApi {
             }
             case "favorites":copyFields(doc,patch,"title,company,location,salary,description,url,notes,source,canonicalUrl,infoStatus,tags,deadlineAt,lastFollowedAt");break;
             case "applications":{
+                if(previous.isEmpty()&&!Json.str(patch,"jobId").isEmpty()){
+                    var favorite=find("favorites",Json.str(patch,"jobId"));
+                    doc.put("jobId",Json.str(favorite,"id"));
+                }
                 copyFields(doc,patch,"title,company,url,status,notes,dueAt,eventKind,reminderDone,review,tags,deadlineAt,lastFollowedAt");
                 String resumeId=Json.str(patch,"_resumeId");if(!resumeId.isEmpty()&&previous.get("resumeSnapshot")==null){var resume=find("resumes",resumeId);doc.put("resumeSnapshot",resume);doc.put("resumeTitle",Json.str(resume,"title"));}break;
             }

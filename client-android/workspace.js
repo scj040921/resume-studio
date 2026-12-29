@@ -15,7 +15,7 @@ const defaults=()=>({query:'',city:'',skills:'',exclude:'',source:'',fresh:false
 const coverage=j=>j.score===null?'待对照':j.score+'%'
 class JobWorkspace extends HTMLElement{
   show(data,action,dark){
-    const prev=data.refresh?this.remember?.():null
+    const prev=data.restore||(data.refresh?this.remember?.():null)
     this.app?.unmount()
     setThemeMode(dark?'dark':'light')
     const sources=['全部来源',...new Set(data.favorites.map(j=>j.source).filter(Boolean))]
@@ -24,7 +24,7 @@ class JobWorkspace extends HTMLElement{
     const resume=computed(()=>data.resumes[index.value])
     const jobs=computed(()=>pool(data,resume.value,filters))
     const apps=data.applications
-    const selected=ref(null)
+    const selected=ref(null),agendaId=ref(prev?.agendaId||null)
     tab.value=prev?.tab??(data.board?1:0)
     if(prev){
       index.value=Math.max(0,data.resumes.findIndex(r=>r.id===prev.resumeId))
@@ -43,8 +43,8 @@ class JobWorkspace extends HTMLElement{
       nextTick(()=>window.scrollTo(0,0))
     }
     function close(){selected.value=null;nextTick(()=>window.scrollTo(0,scroll))}
-    this.closeDetail=()=>{if(!selected.value)return false;close();return true}
-    this.remember=()=>({tab:tab.value,stage:stage.value,filters:{...filters},expanded:expanded.value,limit:limit.value,resumeId:resume.value?.id,job:selected.value?.id,draft:draft.value,scroll,position:window.scrollY})
+    this.closeDetail=()=>{if(!selected.value||data.fromFavorite)return false;close();return true}
+    this.remember=()=>({tab:tab.value,agendaId:agendaId.value,stage:stage.value,filters:{...filters},expanded:expanded.value,limit:limit.value,resumeId:resume.value?.id,job:selected.value?.id,draft:draft.value,scroll,position:window.scrollY})
     const focus=prev?prev.job:data.focusJob
     if(focus){
       const match=jobs.value.find(j=>j.id===focus)
@@ -59,10 +59,10 @@ class JobWorkspace extends HTMLElement{
       catch{const el=this.querySelector('textarea');el.focus();el.select();feedback.value=document.execCommand('copy')?'已复制':'请长按选中文字复制'}
     }
     const detail=j=>[
-      row(button('‹ 返回列表',close),button('编辑收藏',()=>action('favorite',j.id))),
+      row(button(data.fromFavorite?'‹ 返回收藏':'‹ 返回列表',data.fromFavorite?()=>action('returnFavorite'):close),button('编辑收藏',()=>action('favorite',j.id))),
       card('detail',[h('h2',j.title),note([j.company,j.location,j.salary,j.source,j.status].filter(Boolean).join(' · ')),
         row(title('技能词覆盖率 · '+coverage(j)),button(j.application?'跟进投递':'记录投递',()=>record(j),true)),
-        data.desktop&&row(note(resume.value?'当前对照 · '+resume.value.title:'尚未选择简历'),resume.value?button('制作岗位版简历',()=>action('tailor',j.id,resume.value.id)):button('选择模板',()=>action('templates'))),
+        (data.desktop||data.mobile)&&row(note(resume.value?'当前对照 · '+resume.value.title:'尚未选择简历'),resume.value?button('制作岗位版简历',()=>action('tailor',j.id,resume.value.id)):button('选择模板',()=>action('templates'))),
         ...j.hits.map(hit=>h('div',{class:'flow-evidence'},[title(hit.label+' · '+hit.title),h('div',hit.text)])),
         note(!resume.value?'请先创建简历':j.score===null?'未识别到技能，请在筛选中补充技能词。':j.missing.length?'简历未提及 · '+j.missing.join('、'):'已提及全部识别到的技能词')]),
       card('draft',[title('招呼语草稿'),h(MiuixInput,{singleLine:false,...model(draft.value,v=>{draft.value=v;feedback.value=''})}),row(button('复制招呼语',copy,true),note(feedback.value||'仅在本机生成，不会自动发送'))]),
@@ -84,11 +84,20 @@ class JobWorkspace extends HTMLElement{
         row(j.status,button('查看对照',()=>inspect(j),true))])),
       !jobs.value.length&&note(data.favorites.length?'暂无符合条件的职位，请调整筛选。':'先收藏感兴趣的职位，再来对照简历。'),
       jobs.value.length>limit.value&&button('显示更多',()=>limit.value+=12)]
+    function agenda(a){
+      const linked=data.schedule.filter(event=>event.applicationId===a.id)
+        .sort((a,b)=>Number(a.completed)-Number(b.completed)||Date.parse(a.startAt)-Date.parse(b.startAt))
+      return card('agenda'+a.id,[
+        row(title('关联日程 · '+linked.length),button('新增日程',()=>action('newEvent',a.id))),
+        ...linked.map(e=>row(note((e.completed?'已完成 · ':'')+new Date(e.startAt).toLocaleString('zh-CN',{dateStyle:'short',timeStyle:e.allDay?undefined:'short'})+' · '+e.title),button('详情',()=>action('event',e.id)))),
+        !linked.length&&note('还没有独立日程。可以在这里为这条投递安排面试或跟进。')
+      ])
+    }
     function board(){
       const rows=apps.filter(a=>!stage.value||a.status===stage.value)
       return [card('counts',[row(title('投递记录 · '+apps.length),button('管理投递',()=>action('applications'))),
         h('div',{class:'flow-stages'},stages.map(s=>button(s+' '+apps.filter(a=>a.status===s).length,()=>{stage.value=stage.value===s?'':s;limit.value=12},stage.value===s)))]),
-        ...rows.slice(0,limit.value).map(a=>card('app'+a.id,[title([a.title,a.company].filter(Boolean).join(' · ')),note([a.resumeTitle,a.deadlineAt&&'截止 '+new Date(a.deadlineAt).toLocaleDateString()].filter(Boolean).join('　')),data.desktop&&a.dueAt&&!a.reminderDone&&note((new Date(a.dueAt)<new Date()?'已到期 · ':'下一步 · ')+(a.eventKind||'跟进')+' '+new Date(a.dueAt).toLocaleString('zh-CN',{dateStyle:'short',timeStyle:'short'})),row(a.status,data.desktop&&button('关联日程',()=>action('agenda',a.id)),button('跟进记录',()=>action('application',a.id)))])),
+        ...rows.slice(0,limit.value).map(a=>card('app'+a.id,[title([a.title,a.company].filter(Boolean).join(' · ')),note([a.resumeTitle,a.deadlineAt&&'截止 '+new Date(a.deadlineAt).toLocaleDateString()].filter(Boolean).join('　')),(data.desktop||data.mobile)&&a.dueAt&&!a.reminderDone&&!["已结束","已录用"].includes(a.status)&&note((new Date(a.dueAt)<new Date()?'已到期 · ':'下一步 · ')+(a.eventKind||'跟进')+' '+new Date(a.dueAt).toLocaleString('zh-CN',{dateStyle:'short',timeStyle:'short'})),row(a.status,data.mobile?button(agendaId.value===a.id?'收起日程':'关联日程',()=>agendaId.value=agendaId.value===a.id?null:a.id):data.desktop&&button('关联日程',()=>action('agenda',a.id)),button('跟进记录',()=>action('application',a.id))),data.mobile&&agendaId.value===a.id&&agenda(a)])),
         !rows.length&&note(stage.value?'这个阶段暂无记录，再次点击阶段可查看全部。':'还没有投递记录，可从岗位优选中添加。'),
         rows.length>limit.value&&button('显示更多',()=>limit.value+=12)]
     }

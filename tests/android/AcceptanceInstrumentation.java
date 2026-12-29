@@ -106,7 +106,7 @@ public final class AcceptanceInstrumentation extends Instrumentation {
         awaitUi("state.page==='home'&&!pageTransitionActive");
         for(String page:new String[]{"interviews","templates","jobs","more"}){tapElement("#nav [data-page='"+page+"']");Thread.sleep(70);}
         awaitUi("state.page==='more'&&!pageTransitionActive&&document.querySelector('#nav button.active').dataset.page==='more'");
-        tapElement("#content .card[data-page='favorites']");
+        tapElement("#content .task-group [data-page='favorites']");
         awaitUi("state.page==='favorites'&&!pageTransitionActive&&!document.querySelector('[style*=view-transition-name]')");
         tapElement("#nav [data-page='interviews']");awaitUi("state.page==='interviews'&&!state.current&&!pageTransitionActive");
         tapElement("#content [data-action='study'][data-id]");awaitUi("!!document.querySelector('#study-answer-slot')&&!pageTransitionActive");
