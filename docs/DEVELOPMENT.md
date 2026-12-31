@@ -26,6 +26,8 @@ Windows + PowerShell 7 + .NET 8 SDK + JDK 21。设置 `JAVA_HOME`；脚本优先
 
 ## 验证
 
+求职助手的跨端离线回归、合成样例与实测范围见[岗位对照与投递快照验证](diffs/job-flow-evidence.md)。Linux 主机准备好 Java 21、Node.js、Playwright 和浏览器后，在仓库根目录运行 `bash scripts/test-job-flow.sh`。该脚本会继续运行真实 HTML 的浏览器任务与窗口矩阵，截图写入 `artifacts/jobflow/visual`。可用 `CHROMIUM_PATH` 指定 Chromium。界面标准、基线问题和验收边界见[双端工作台走查](diffs/nightly-workspace.md)。
+
 本轮排版改动的文件导读、数据兼容边界与上游分支验证见 [排版 diff 说明](diffs/2026-10-20-resume-layout.md)。
 
 `test-workbench.ps1` 同时运行纯 C# 排版回归用例，覆盖旧数据默认值、表格转义与往返、图片与自定义信息的安全渲染。`test-offline.ps1` 包含 Java `ResumeLayoutTest`，验证可选字段约束和 Word 可编辑表格／嵌入媒体。原生 `--workbench-test` 覆盖表格弹窗取消与应用、宽窄窗口、缩放前后 A4 容量一致、JSON 往返和实际 PDF。加 `--keep-workbench-open` 可在隔离验收后保留窗口供人工检查。

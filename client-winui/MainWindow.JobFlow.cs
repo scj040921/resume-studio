@@ -36,7 +36,7 @@ public sealed partial class MainWindow
 
                 // Only expose fields used by the local UI. Exclude photos, contacts and snapshots.
                 core.PostWebMessageAsJson(JsonSerializer.Serialize(new {
-                    dark=darkStyle,focusJob,board,refresh,desktop=true,
+                    dark=darkStyle,motionEnabled=Animate,focusJob,board,refresh,desktop=true,
                     resumes=resumes.Result.Select(r=>new {r.Id,r.Title,profile=new {r.Profile.Name,r.Profile.Summary},sections=r.Sections.Where(s=>s.Visible).Select(s=>new {s.Title,s.Content})}),
                     favorites=jobs.Result.Select(j=>new {j.Id,j.Title,j.Company,j.Salary,j.Location,j.Source,j.Description,j.Tags,j.Url,j.CanonicalUrl}),
                     applications=apps.Result.Select(a=>new {a.Id,a.JobId,a.Title,a.Company,a.Url,a.Status,a.DeadlineAt,a.ResumeTitle,a.EventKind,a.DueAt,a.ReminderDone})

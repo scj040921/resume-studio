@@ -1,37 +1,57 @@
 const dictionary = 'Java JavaScript TypeScript Python Go Rust Kotlin Swift SQL MySQL Redis C C++ C# .NET React Vue Angular Spring SpringBoot Docker Kubernetes Linux Git Android iOS HTML CSS Node.js Figma CAD Excel Word PPT Photoshop AI 大模型 嵌入式 单片机 测试 自动化 电路设计 数据分析 项目管理 产品设计 交互设计 用户研究 用户运营 新媒体 电商运营 市场营销 客户开发 财务分析 英语 日语'.split(' ')
 const words = text => (text || '').trim().split(/[\s，,；;、]+/).filter(Boolean)
 const lower = x => (x || '').toLowerCase().trim()
-function includes(text, token) {
-  if (/[^\x00-\x7f]/.test(token)) return lower(text).includes(lower(token))
-  const escaped = token.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
-  return new RegExp('(?:^|[^a-z0-9])'+escaped+'(?![a-z0-9+#])','i').test(text)
+// Keep the offset of the actual match. indexOf('java') could point to an earlier 'JavaScript'.
+function matcher(token) {
+  const escaped=token.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&')
+  const literal=/[^\x00-\x7f]/.test(token)
+  return new RegExp(literal?'()'+escaped:'(^|[^a-z0-9])'+escaped+'(?![a-z0-9+#])','i')
 }
-export function evidence(job, resume, extra='') {
-  const jd = [job.title,job.description].join('\n')
-  const skills = new Map([...dictionary,...words(extra)].map(s=>[lower(s),s]))
-  const sources = [['个人简介',resume?.profile?.summary],...(resume?.sections||[]).filter(s=>s.visible!==false).map(s=>[s.title,s.content])]
-  const hits=[], missing=[]
-  for (const [skill,label] of skills) {
-    if (!includes(jd,skill)) continue
-    let found=false
-    for(const [title,content] of sources) {
-      const line=(content||'').split(/\n|。/).find(l=>includes(l,skill))
-      if(!line) continue
-      const start=Math.max(0,lower(line).indexOf(skill)-32)
-      hits.push({label,title,text:line.trim().slice(start,start+100)})
-      found=true
-      break
+const builtins=dictionary.map(label=>[lower(label),{label,rx:matcher(label)}])
+function lines(text) {
+  return (text||'').split(/[\r\n。]/).map(l=>l.trim()).filter(l=>l&&!/^!\[[^\]]*\]\(resume-image:[^)]+\)$/.test(l))
+}
+function excerpt(sources,rx) {
+  for(const [title,rows] of sources) {
+    for(const line of rows) {
+      const match=rx.exec(line)
+      if(!match) continue
+      const start=Math.max(0,match.index+match[1].length-32)
+      const end=Math.max(start+100,match.index+match[0].length)
+      return {title,text:(start?'…':'')+line.slice(start,end)+(end<line.length?'…':'')}
     }
-    if (!found) missing.push(label)
   }
-  const total=hits.length+missing.length
-  return {hits,missing,score:resume&&total?Math.round(100*hits.length/total):null}
+}
+function comparison(resume,extra) {
+  const skills=new Map(builtins)
+  for(const label of words(extra)) skills.set(lower(label),{label,rx:matcher(label)})
+  const sources=[['个人简介',lines(resume?.profile?.summary)],...(resume?.sections||[])
+    .filter(s=>s.visible!==false).map(s=>[s.title,lines(s.content)])]
+  // Reuse each resume lookup across the current list only, including misses.
+  const cache=new Map()
+  return job=>{
+    const jd=[['职位名称',lines(job.title)],['职位描述',lines(job.description)]]
+    const hits=[],gaps=[]
+    for(const {label,rx} of skills.values()) {
+      const requirement=excerpt(jd,rx)
+      if(!requirement) continue
+      if(!cache.has(label)) cache.set(label,excerpt(sources,rx))
+      const proof=cache.get(label)
+      if(proof) hits.push({label,requirement,...proof})
+      else gaps.push({label,requirement})
+    }
+    const total=hits.length+gaps.length
+    return {hits,gaps,missing:gaps.map(g=>g.label),score:resume&&total?Math.round(100*hits.length/total):null}
+  }
+}
+export function evidence(job,resume,extra='') {
+  return comparison(resume,extra)(job)
 }
 export function linked(job, apps) {
   return apps.find(a=>job.id&&a.jobId===job.id) || apps.find(a=>a.url&&(a.url===job.canonicalUrl||a.url===job.url))
 }
 export function pool(data, resume, filters) {
-  const rows=[], seen=new Set()
+  const rows=[], seen=new Set(), compare=comparison(resume,filters.skills)
   for(const job of data.favorites){
     const url=job.canonicalUrl||job.url
     if(url&&seen.has(url)) continue
@@ -43,7 +63,7 @@ export function pool(data, resume, filters) {
       filters.source&&job.source!==filters.source) continue
     const application=linked(job,data.applications)
     if(filters.fresh&&application) continue
-    const fit=evidence(job,resume,filters.skills)
+    const fit=compare(job)
     rows.push({...job,...fit,application,status:application?.status||'未记录'})
   }
   return rows.sort((a,b)=>(b.score??-1)-(a.score??-1))
