@@ -22,6 +22,13 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  calls=[];pending=run();await tick();nodes.get('#modal-buttons').children[2].click();await pending;assert.equal(calls.find(c=>c.method==='executeSync').input.direction,'pull','local-only plan can keep cloud');
  current={...plan,action:'pull'};calls=[];pending=run();await tick();nodes.get('#modal-buttons').children[1].click();await pending;assert.equal(calls.find(c=>c.method==='executeSync').input.direction,'push','cloud-only plan can keep local');
  current={...plan,action:'conflict'};calls=[];pending=run();await tick();assert.equal(nodes.get('#modal-buttons').children[3].textContent,'逐条比较并合并');nodes.get('#modal-buttons').children[0].click();await pending;assert(!calls.some(c=>c.method==='executeSync'||c.method==='mergeSync'));
+ for(const [index,direction] of [[1,'push'],[2,'pull']]){
+   calls=[];pending=run();await tick();nodes.get('#modal-buttons').children[index].click();await tick();
+   assert(!calls.some(c=>c.method==='executeSync'));
+   assert.equal(activeElement.textContent,'取消');
+   nodes.get('#modal-buttons').children[1].click();await pending;
+   assert.equal(calls.find(c=>c.method==='executeSync').input.direction,direction);
+ }
  current={...plan,remoteExists:false,remote:{exists:false},baselineText:'无历史基线'};calls=[];pending=run();await tick();assert.equal(nodes.get('#modal-buttons').children.length,2);assert(nodes.get('#modal-body').innerHTML.includes('不存在'));nodes.get('#modal-buttons').children[0].click();await pending;assert(!calls.some(c=>c.method==='executeSync'));
  current={...plan,action:'unchanged',requiresConfirmation:false};calls=[];await run();assert.equal(nodes.get('#overlay').hidden,true);assert.equal(calls.find(c=>c.method==='executeSync').input.direction,'unchanged');assert(nodes.get('#sync-result').innerHTML.includes('无需同步'));
  current={...plan,remote:{...version,modifiedAt:'',deltaBytes:null},baselineText:'上次同步未记录大小'};pending=run();await tick();assert(nodes.get('#modal-body').innerHTML.includes('未提供 / 未知'));assert(nodes.get('#modal-body').innerHTML.includes('未记录大小'));nodes.get('#modal-buttons').children[0].click();await pending;

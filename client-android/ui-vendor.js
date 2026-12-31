@@ -22,7 +22,7 @@ class StudioButton extends HTMLElement {
       const root=this.attachShadow({mode:'open',delegatesFocus:true})
       const sheet=document.createElement('style')
       sheet.textContent=buttonStyles+
-        '.m-button{width:100%;min-height:44px;height:100%;min-width:0;font:inherit;line-height:1.35;border-radius:28px;padding:8px 14px;white-space:inherit;transition:transform .18s ease}.m-button:active{transform:scale(.965)}'
+        '.m-button{width:100%;min-height:48px;height:100%;min-width:0;font:inherit;line-height:1.35;border-radius:28px;padding:8px 14px;white-space:inherit;transition:none}.m-button--primary{background:var(--studio-primary,#145cb7);color:var(--studio-on-primary,#fff)}.m-button:disabled{background:var(--studio-disabled,#e4e8ee);color:var(--studio-muted,#536274);opacity:1}.m-button:active{transform:none}.m-button:focus-visible{outline:2px solid var(--studio-primary,#145cb7);outline-offset:2px}@media(prefers-reduced-motion:reduce){.m-button{transition:none!important;transform:none!important}}'
       this.mount=document.createElement('div')
       this.mount.style.cssText='display:contents'
       root.append(sheet,this.mount)

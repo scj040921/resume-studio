@@ -24,7 +24,9 @@ public final class MobileApi {
             case "resumeImportCreate":{var resume=ResumeImport.create(request);resume.remove("id");return save("resumes",resume,"");}
             case "list":return store.list(kind);
             case "get":return find(kind,id);
-            case "save":return save(kind,Json.object(request.get("doc")),Json.str(request,"expectedAt"));
+            case "save":
+                // Check both revisions and write under the same lock used by syncImport.
+                synchronized(store){return save(kind,Json.object(request.get("doc")),Json.str(request,"expectedAt"));}
             case "undoResume":{
                 Map<String,Object> current=find("resumes",id);if(!Json.str(request,"expectedAt").equals(Json.str(current,"updatedAt")))throw new IllegalArgumentException("资料已更新，请重新打开");
                 for(var iterator=undo.descendingIterator();iterator.hasNext();){UndoEntry entry=iterator.next();if(entry.id.equals(id)){iterator.remove();return store.save("resumes",entry.document);}}
@@ -43,6 +45,7 @@ public final class MobileApi {
             case "capture":return JobCapture.preview(request);
             case "collect":{var doc=Json.object(request.get("doc"));Server.validate("favorites",doc);return store.collectFavorite(doc);}
             case "collectDetail":{var doc=Json.object(request.get("doc"));Server.validate("favorites",doc);return store.collectFavoriteDetail(doc);}
+            case "findApplication":return store.findApplication(Json.object(request.get("doc")));
             case "openApplication":return store.openApplication(Json.object(request.get("doc")));
             case "sources":return jobs.sources();
             case "jobs":return jobs.search(Json.str(request,"provider"),Json.str(request,"keyword"),Json.str(request,"city"),((Number)request.getOrDefault("page",1)).intValue());
@@ -94,10 +97,20 @@ public final class MobileApi {
             case "applications":{
                 if(previous.isEmpty()&&!Json.str(patch,"jobId").isEmpty()){
                     var favorite=find("favorites",Json.str(patch,"jobId"));
+                    if(!store.findApplication(favorite).isEmpty())throw new IllegalArgumentException("该岗位已有投递记录，请返回求职助手刷新后跟进");
                     doc.put("jobId",Json.str(favorite,"id"));
                 }
                 copyFields(doc,patch,"title,company,url,status,notes,dueAt,eventKind,reminderDone,review,tags,deadlineAt,lastFollowedAt");
-                String resumeId=Json.str(patch,"_resumeId");if(!resumeId.isEmpty()&&previous.get("resumeSnapshot")==null){var resume=find("resumes",resumeId);doc.put("resumeSnapshot",resume);doc.put("resumeTitle",Json.str(resume,"title"));}break;
+                String resumeId=Json.str(patch,"_resumeId");
+                if(!resumeId.isEmpty()&&previous.get("resumeSnapshot")==null){
+                    if("已打开".equals(Json.str(doc,"status")))throw new IllegalArgumentException("仅打开页面尚未投递，请更新投递状态或取消关联简历");
+                    var resume=find("resumes",resumeId);
+                    if(patch.containsKey("_resumeUpdatedAt")&&!Json.str(patch,"_resumeUpdatedAt").equals(Json.str(resume,"updatedAt")))
+                        throw new IllegalArgumentException("所选简历已更新，请重新选择并核对后保存");
+                    doc.put("resumeSnapshot",resume);
+                    doc.put("resumeTitle",Json.str(resume,"title"));
+                }
+                break;
             }
             case "schedule":copyFields(doc,patch,"title,kind,startAt,notes,applicationId,allDay,completed,reminderEnabled,reminderMinutes");break;
             case "sources":copyFields(doc,patch,"name,adapter,slug,url,enabled,region");break;
@@ -118,11 +131,28 @@ public final class MobileApi {
         List<Object> results=new ArrayList<>(),suggestions=new ArrayList<>();String description=Json.str(job,"description");
         String evidence=Json.array(resume.get("sections")).stream().map(Json::object).filter(s->Boolean.TRUE.equals(s.get("visible"))).map(s->Json.str(s,"content")).collect(java.util.stream.Collectors.joining("\n"));
         List<String> skills=Arrays.asList("C/C++","Linux","RTOS","STM32","ARM","驱动","UART","SPI","I2C","CAN","TCP","UDP","socket","GDB","LVGL","Git","Python","Java","Qt","英语");
-        for(String skill:skills){String pattern=skill.equals("C/C++")?"(?i)C/C\\+\\+|C\\+\\+|C语言":"(?i)"+Pattern.quote(skill);Pattern rx=Pattern.compile(pattern);
-            if(rx.matcher(description).find())results.add(MobileCompat.map("name",skill,"requirement",Arrays.stream(description.split("\n")).filter(l->rx.matcher(l).find()).findFirst().orElse(""),"evidence",Arrays.stream(evidence.split("\n")).filter(l->rx.matcher(l).find()).findFirst().orElse("简历未找到明确表述，需核实")));}
+        // Use the same bounded token for evidence and reordering. JavaScript is not Java.
+        List<Pattern> required=new ArrayList<>();
+        for(String skill:skills){
+            String term=switch(skill){
+                case "C/C++" -> "(?:C/C\\+\\+|C\\+\\+|C语言|C)";
+                case "RTOS" -> "(?:FreeRTOS|RTOS)";
+                case "STM32" -> "STM32[a-z0-9]*";
+                case "ARM" -> "ARM(?:v[0-9]+[a-z]*)?";
+                case "驱动","英语" -> skill;
+                default -> Pattern.quote(skill);
+            };
+            Pattern rx=Pattern.compile(skill.equals("驱动")||skill.equals("英语")?term:
+                "(?<![a-z0-9])"+term+"(?![a-z0-9+#])",Pattern.CASE_INSENSITIVE);
+            if(!rx.matcher(description).find())continue;
+            required.add(rx);
+            results.add(MobileCompat.map("name",skill,
+                "requirement",Arrays.stream(description.split("\n")).filter(l->rx.matcher(l).find()).findFirst().orElse(""),
+                "evidence",Arrays.stream(evidence.split("\n")).filter(l->rx.matcher(l).find()).findFirst().orElse("简历未找到明确表述，需核实")));
+        }
         List<Object> sections=Json.array(resume.get("sections"));for(int i=0;i<sections.size();i++){Map<String,Object> s=Json.object(sections.get(i));if(!Boolean.TRUE.equals(s.get("visible"))||!Json.str(s,"title").contains("技能"))continue;
             String before=Json.str(s,"content");if(before.contains("## ")||before.contains("|"))continue;
-            List<String> lines=new ArrayList<>(Arrays.asList(before.split("\n")));lines.sort(Comparator.comparingInt((String l)->-(int)skills.stream().filter(k->description.toLowerCase(Locale.ROOT).contains(k.toLowerCase(Locale.ROOT))&&l.toLowerCase(Locale.ROOT).contains(k.toLowerCase(Locale.ROOT))).count()));String after=String.join("\n",lines);
+            List<String> lines=new ArrayList<>(Arrays.asList(before.split("\n")));lines.sort(Comparator.comparingInt((String l)->-(int)required.stream().filter(rx->rx.matcher(l).find()).count()));String after=String.join("\n",lines);
             if(!after.equals(before))suggestions.add(MobileCompat.map("sectionIndex",i,"before",before,"after",after,"reason","将职位相关技能前置，保留原有事实"));}
         return MobileCompat.map("requirements",results,"suggestions",suggestions);
     }

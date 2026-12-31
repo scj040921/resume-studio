@@ -25,7 +25,8 @@ public final class TemplateCatalogTest {
     public static void main(String[] args) throws Exception {
         Path root=Files.createTempDirectory("resume-catalog-");
         Path generated=root.resolve("模板目录.json");
-        String java=Path.of(System.getProperty("java.home"),"bin","java.exe").toString();
+        String executable=System.getProperty("os.name").startsWith("Windows")?"java.exe":"java";
+        String java=Path.of(System.getProperty("java.home"),"bin",executable).toString();
         String encodedPath=Base64.getEncoder().encodeToString(generated.toString().getBytes(StandardCharsets.UTF_8));
         Path log=root.resolve("console.txt");
         var child=new ProcessBuilder(java,"-Dstdout.encoding=windows-1252","-Dstderr.encoding=windows-1252","-cp",System.getProperty("java.class.path"),"com.resumestudio.TemplateCatalog","--path-base64",encodedPath).redirectErrorStream(true).redirectOutput(log.toFile()).start();

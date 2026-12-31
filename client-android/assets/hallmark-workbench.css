@@ -83,12 +83,12 @@ body miuix-button{padding:0!important;min-width:0;justify-content:center;border-
 body :is(input,textarea,select):not([class^="m-"]){border-radius:16px}
 body .modal{border-radius:28px}
 body .card{border-radius:24px}
-body .flow button{box-shadow:none;min-height:40px}
+body .flow button{box-shadow:none;min-height:var(--flow-target)}
 body .flow .m-tab-row__item{padding:0;background:none}
 body .flow .m-button--primary{background:var(--m-color-primary);color:var(--m-color-on-primary)}
 body .flow .m-input__field{border:0;box-shadow:none;margin:0}
 #content miuix-button,body #overlay miuix-button{border-radius:28px!important;min-height:48px;background:transparent;border:none}
-#content .flow .m-button--primary{background:var(--m-color-primary)!important}
+#content .flow .m-button--primary{background:var(--flow-accent)!important;color:var(--flow-on-accent)!important}
 #content .flow .m-tab-row__item{background:transparent!important}
 #content .flow .m-input__field{background:transparent!important;border:0!important}
 miuix-field{display:block;margin:6px 0 14px;min-width:0}
@@ -137,3 +137,23 @@ body .studio-input input[type="color"].m-input__field{height:52px}
 #content[data-route="more"] button.m-button.clickable{background:var(--card);border:1px solid var(--line);padding:18px}
 #content button.m-button.list-primary h2,#content[data-route="more"] button.m-button.clickable h2{margin:0 0 6px}
 #content button.m-button.list-primary p,#content[data-route="more"] button.m-button.clickable p{margin:0}
+
+#route-progress{position:fixed;z-index:45;inset-block-start:calc(12px + var(--inset-top,0px));inset-inline-end:20px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);font-size:14px;pointer-events:none}
+#notice:has(button){padding-right:60px}
+#notice button{position:absolute;right:0;top:0;width:48px;height:48px;padding:0;color:inherit;background:none;border:0;font-size:20px}
+#notice{font-size:14px;line-height:1.6;min-height:48px;overflow-wrap:anywhere}
+#content .save-status{display:block;font-size:14px;line-height:1.5;min-height:22px}
+#content .save-status.save-error{border:1px solid currentColor;padding:8px 12px;border-radius:12px}
+#content .save-status[aria-busy="true"]{color:var(--ink)}
+#content .editor-toolbar{align-items:center}
+#content .editor-toolbar>*{align-self:center}
+body:not(.motion) :is(button,miuix-button):active{transform:none!important}
+@media(prefers-reduced-motion:reduce){body.motion button:not(:disabled):active{transform:none}}
+
+body.dark{--studio-primary:#9ac4ff;--studio-on-primary:#102644;--studio-disabled:#343a41;--studio-muted:#bbc4cf}
+miuix-button[disabled]{opacity:1}
+#content miuix-field .m-dropdown-preference__value{color:var(--ink);opacity:.88}
+#content miuix-field .m-input:focus-within{outline:2px solid var(--studio-primary,#145cb7);outline-offset:2px}
+
+#modal-buttons [data-danger]{--studio-primary:#b42330;--studio-on-primary:#fff}
+body.dark #modal-buttons [data-danger]{--studio-primary:#ffb4b8;--studio-on-primary:#590014}
